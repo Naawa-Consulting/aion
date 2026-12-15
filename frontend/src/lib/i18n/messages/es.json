@@ -554,8 +554,13 @@
     "modelNote": {
       "eyebrow": "Nota del modelo",
       "titleBest": "{name} es el canal más rentable",
-      "bodyMulti": "Con {invShare} de la inversión en medios logra un ROI de {roi}. {worst} es el de menor retorno (ROI {worstRoi}).",
-      "bodySingle": "Con {invShare} de la inversión en medios logra un ROI de {roi}.",
+      "best": "Con {invShare} de la inversión en medios logra un ROI de {roi}.",
+      "bestWithSat": "Con {invShare} de la inversión en medios logra un ROI de {roi} y está al {sat} de su saturación.",
+      "worst": "{name} es el de menor retorno (ROI {roi}).",
+      "worstWithSat": "{name} es el de menor retorno (ROI {roi}, {sat} de saturación).",
+      "headroomBoth": "Para el siguiente peso, mira la saturación además del ROI: {high} ya pasó la mitad de su curva ({highSat}), así que cada peso extra ahí rinde menos que el anterior; {low} está al {lowSat} y todavía tiene recorrido.",
+      "headroomHigh": "{high} ya pasó la mitad de su curva de saturación ({highSat}): cada peso extra ahí rinde menos que el anterior.",
+      "headroomLow": "{low} está al {lowSat} de su saturación: todavía tiene recorrido para más inversión.",
       "cta": "Probar en Predicción →"
     }
   },

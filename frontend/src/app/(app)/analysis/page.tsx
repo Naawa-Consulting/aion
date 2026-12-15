@@ -141,6 +141,18 @@ type ModelCoefficient = {
   raw_mean?: number | null;
 };
 
+// Saturación de un canal en su punto de operación: la curva Hill evaluada en el promedio histórico
+// del predictor (`raw_mean`), en [0, 1]. Misma cuenta que pinta el punto en las curvas de saturación
+// y que usa la «Nota del modelo» (B-020). null si el coeficiente no tiene Hill o no hay promedio.
+function hillSaturation(coef: ModelCoefficient | undefined): number | null {
+  const k = coef?.hill_k ?? 0;
+  const s = coef?.hill_s ?? 1;
+  const mean = coef?.raw_mean ?? null;
+  if (!k || !s || mean == null) return null;
+  const xs = Math.pow(mean, s);
+  return xs / (Math.pow(k, s) + xs || 1);
+}
+
 const MODEL_ROLES: readonly ModelRole[] = ["hero", "challenger1", "challenger2"];
 const MODEL_ROLE_ORDER: Record<ModelRole, number> = {
   hero: 0,
@@ -1130,24 +1142,53 @@ function AnalysisPageContent() {
         : { variant: "warning" as const, label: t("kpis.negative") }
       : null;
 
-  // B-016 · «Nota del modelo» (aside verde claro del canvas naawa). Texto 100% derivado de los
-  // datos: el canal modelado con mayor ROI y, si hay más de uno, el de menor. Sin economía
-  // configurada o sin canales con ROI no se muestra (nunca una nota con «—»).
+  // B-016/B-020 · «Nota del modelo» (aside verde claro del canvas naawa). Texto 100% derivado de
+  // los datos, sin IA: el canal modelado con mayor ROI y el de menor (ROI promedio), más su
+  // saturación (curva Hill en el promedio histórico). Solo la saturación habla de dónde poner el
+  // siguiente peso: pasada la mitad de la curva (≥50%) el rendimiento marginal ya decrece en
+  // cualquier curva Hill (el punto de inflexión siempre cae antes de K); por debajo de 30% el canal
+  // todavía tiene recorrido. Sin economía configurada o sin canales con ROI no se muestra (nunca
+  // una nota con «—»).
   const modelNote = (() => {
     if (!economics?.economics_configured) return null;
+    const coefByName = new Map(modelCoefficients.map((c) => [c.name, c]));
     const ranked = economics.channels
       .filter((ch) => ch.is_modeled && ch.roi !== null && ch.roi !== undefined && Number.isFinite(ch.roi))
-      .sort((a, b) => (b.roi as number) - (a.roi as number));
+      .map((ch) => ({ ch, sat: ch.proxy_variable ? hillSaturation(coefByName.get(ch.proxy_variable)) : null }))
+      .sort((a, b) => (b.ch.roi as number) - (a.ch.roi as number));
     if (ranked.length === 0) return null;
+    const fmtSat = (sat: number) => formatChartPercent(sat * 100, 0);
     const best = ranked[0];
     const worst = ranked.length > 1 ? ranked[ranked.length - 1] : null;
-    const invShare = formatChartPercent(best.share_of_investment * 100, 0);
-    return {
-      title: t("modelNote.titleBest", { name: best.name }),
-      body: worst
-        ? t("modelNote.bodyMulti", { invShare, roi: fmtRoi(best.roi), worst: worst.name, worstRoi: fmtRoi(worst.roi) })
-        : t("modelNote.bodySingle", { invShare, roi: fmtRoi(best.roi) }),
-    };
+    const invShare = formatChartPercent(best.ch.share_of_investment * 100, 0);
+    const withSat = ranked.filter((r) => r.sat != null) as { ch: ChannelEconomics; sat: number }[];
+    const high = [...withSat].sort((a, b) => b.sat - a.sat).find((r) => r.sat >= 0.5) ?? null;
+    const lowCandidate = [...withSat].sort((a, b) => a.sat - b.sat).find((r) => r.sat < 0.3 && (r.ch.roi as number) > 0) ?? null;
+    const low = lowCandidate && lowCandidate.ch.id !== high?.ch.id ? lowCandidate : null;
+    // Un canal que ya sale en la frase de saturación no repite su % en la frase de ROI.
+    const inHeadroom = new Set([high?.ch.id, low?.ch.id].filter(Boolean));
+    const sentences = [
+      best.sat != null && !inHeadroom.has(best.ch.id)
+        ? t("modelNote.bestWithSat", { invShare, roi: fmtRoi(best.ch.roi), sat: fmtSat(best.sat) })
+        : t("modelNote.best", { invShare, roi: fmtRoi(best.ch.roi) }),
+    ];
+    if (worst) {
+      sentences.push(
+        worst.sat != null && !inHeadroom.has(worst.ch.id)
+          ? t("modelNote.worstWithSat", { name: worst.ch.name, roi: fmtRoi(worst.ch.roi), sat: fmtSat(worst.sat) })
+          : t("modelNote.worst", { name: worst.ch.name, roi: fmtRoi(worst.ch.roi) })
+      );
+    }
+    if (high && low) {
+      sentences.push(
+        t("modelNote.headroomBoth", { high: high.ch.name, highSat: fmtSat(high.sat), low: low.ch.name, lowSat: fmtSat(low.sat) })
+      );
+    } else if (high) {
+      sentences.push(t("modelNote.headroomHigh", { high: high.ch.name, highSat: fmtSat(high.sat) }));
+    } else if (low) {
+      sentences.push(t("modelNote.headroomLow", { low: low.ch.name, lowSat: fmtSat(low.sat) }));
+    }
+    return { title: t("modelNote.titleBest", { name: best.ch.name }), body: sentences.join(" ") };
   })();
   const roiFeatured = Boolean(economics?.economics_configured && roiValue !== null && Number.isFinite(roiValue));
 
@@ -1994,7 +2035,7 @@ function SaturationCurveChart({
     return { x: toDisplayX(rawX), y: xs / (ks + xs || 1) };
   });
   const displayMean = rawMean != null ? toDisplayX(rawMean) : null;
-  const operatingY = rawMean != null ? Math.pow(rawMean, s) / (Math.pow(k, s) + Math.pow(rawMean, s) || 1) : null;
+  const operatingY = hillSaturation(coef);
   return (
     <div className="space-y-1">
       <p className="truncate text-xs font-medium text-ink" title={coef.name}>
