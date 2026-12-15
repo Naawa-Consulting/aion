@@ -1142,13 +1142,10 @@ function AnalysisPageContent() {
         : { variant: "warning" as const, label: t("kpis.negative") }
       : null;
 
-  // B-016/B-020 · «Nota del modelo» (aside verde claro del canvas naawa). Texto 100% derivado de
-  // los datos, sin IA: el canal modelado con mayor ROI y el de menor (ROI promedio), más su
-  // saturación (curva Hill en el promedio histórico). Solo la saturación habla de dónde poner el
-  // siguiente peso: pasada la mitad de la curva (≥50%) el rendimiento marginal ya decrece en
-  // cualquier curva Hill (el punto de inflexión siempre cae antes de K); por debajo de 30% el canal
-  // todavía tiene recorrido. Sin economía configurada o sin canales con ROI no se muestra (nunca
-  // una nota con «—»).
+  // B-016/B-020 · «Nota del modelo» (aside verde claro del canvas naawa). Solo describe, sin IA ni
+  // recomendaciones (decisión de Sebastián, 2026-12-15): el canal modelado con mayor ROI y el de
+  // menor, su parte de la inversión y su saturación (curva Hill en el promedio histórico). Sin
+  // economía configurada o sin canales con ROI no se muestra (nunca una nota con «—»).
   const modelNote = (() => {
     if (!economics?.economics_configured) return null;
     const coefByName = new Map(modelCoefficients.map((c) => [c.name, c]));
@@ -1161,32 +1158,17 @@ function AnalysisPageContent() {
     const best = ranked[0];
     const worst = ranked.length > 1 ? ranked[ranked.length - 1] : null;
     const invShare = formatChartPercent(best.ch.share_of_investment * 100, 0);
-    const withSat = ranked.filter((r) => r.sat != null) as { ch: ChannelEconomics; sat: number }[];
-    const high = [...withSat].sort((a, b) => b.sat - a.sat).find((r) => r.sat >= 0.5) ?? null;
-    const lowCandidate = [...withSat].sort((a, b) => a.sat - b.sat).find((r) => r.sat < 0.3 && (r.ch.roi as number) > 0) ?? null;
-    const low = lowCandidate && lowCandidate.ch.id !== high?.ch.id ? lowCandidate : null;
-    // Un canal que ya sale en la frase de saturación no repite su % en la frase de ROI.
-    const inHeadroom = new Set([high?.ch.id, low?.ch.id].filter(Boolean));
     const sentences = [
-      best.sat != null && !inHeadroom.has(best.ch.id)
+      best.sat != null
         ? t("modelNote.bestWithSat", { invShare, roi: fmtRoi(best.ch.roi), sat: fmtSat(best.sat) })
         : t("modelNote.best", { invShare, roi: fmtRoi(best.ch.roi) }),
     ];
     if (worst) {
       sentences.push(
-        worst.sat != null && !inHeadroom.has(worst.ch.id)
+        worst.sat != null
           ? t("modelNote.worstWithSat", { name: worst.ch.name, roi: fmtRoi(worst.ch.roi), sat: fmtSat(worst.sat) })
           : t("modelNote.worst", { name: worst.ch.name, roi: fmtRoi(worst.ch.roi) })
       );
-    }
-    if (high && low) {
-      sentences.push(
-        t("modelNote.headroomBoth", { high: high.ch.name, highSat: fmtSat(high.sat), low: low.ch.name, lowSat: fmtSat(low.sat) })
-      );
-    } else if (high) {
-      sentences.push(t("modelNote.headroomHigh", { high: high.ch.name, highSat: fmtSat(high.sat) }));
-    } else if (low) {
-      sentences.push(t("modelNote.headroomLow", { low: low.ch.name, lowSat: fmtSat(low.sat) }));
     }
     return { title: t("modelNote.titleBest", { name: best.ch.name }), body: sentences.join(" ") };
   })();

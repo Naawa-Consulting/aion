@@ -558,9 +558,6 @@
       "bestWithSat": "With {invShare} of media investment it delivers an ROI of {roi} and sits at {sat} of its saturation.",
       "worst": "{name} has the lowest return (ROI {roi}).",
       "worstWithSat": "{name} has the lowest return (ROI {roi}, {sat} saturated).",
-      "headroomBoth": "For the next unit of budget, look at saturation as well as ROI: {high} is past the midpoint of its curve ({highSat}), so each extra unit there returns less than the previous one; {low} is at {lowSat} and still has room to grow.",
-      "headroomHigh": "{high} is past the midpoint of its saturation curve ({highSat}): each extra unit there returns less than the previous one.",
-      "headroomLow": "{low} is at {lowSat} of its saturation: it still has room for more investment.",
       "cta": "Try it in Predict →"
     }
   },
