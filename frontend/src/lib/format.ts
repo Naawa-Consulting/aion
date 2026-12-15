@@ -2,9 +2,16 @@
 // Previously format.ts rendered an en-dash and chart-format.ts a hyphen for the same case.
 export const EMPTY_VALUE = "–";
 
+// Formato numérico fijo para toda la app, en ambos idiomas: punto decimal y coma de miles desde
+// 1,000 (convención de México y de los clientes). Antes se usaba el locale del navegador
+// (`undefined`), que en es-ES daba "9626,8" / "290.391,6" — coma decimal, punto de miles y sin
+// separador en números de 4 cifras — y además no coincidía con `parseNumericInput`, que siempre
+// interpretó el punto como decimal.
+export const NUMBER_LOCALE = "en-US";
+
 export function formatNumber(value: number | null | undefined, decimals = 2) {
   if (value === undefined || value === null || Number.isNaN(value)) return EMPTY_VALUE;
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(NUMBER_LOCALE, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);

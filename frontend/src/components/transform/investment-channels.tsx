@@ -8,6 +8,7 @@ import { Pencil, Trash2, Plus, X } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { ErrorText } from "@/components/ui/error-text";
@@ -386,13 +387,11 @@ export function InvestmentChannels({
               <div className="space-y-2">
                 {form.entries.map((entry, index) => (
                   <div key={index} className="flex items-center gap-2">
-                    <Input
-                      type="number"
-                      step="0.01"
+                    <NumberInput
                       placeholder={t("amountPlaceholder")}
-                      value={entry.amount}
-                      onChange={(e) => updateEntry(index, "amount", e.target.value)}
-                      className="w-28"
+                      value={entry.amount === "" ? null : Number(entry.amount)}
+                      onValueChange={(next) => updateEntry(index, "amount", next === null ? "" : String(next))}
+                      className="w-32"
                     />
                     <Input
                       type="date"

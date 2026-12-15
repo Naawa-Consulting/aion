@@ -21,7 +21,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         type="button"
         disabled={disabled}
         className={clsx(
-          "inline-flex items-center justify-center rounded-full border border-border-control transition duration-150 hover:bg-accent-bg",
+          "inline-flex items-center justify-center border border-line-2 bg-surface text-ink transition duration-150 hover:bg-accent-bg",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
           "disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none",
           {

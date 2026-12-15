@@ -43,9 +43,9 @@ import { translateApiError } from "@/lib/error-messages";
 import { useCanEdit } from "@/hooks/useCanEdit";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useKeyboardShortcut } from "@/hooks/useKeyboardShortcut";
-import { chartColor, useStableCategoricalColor } from "@/lib/chart-colors";
+import { chartColor, chartHighlight, useStableCategoricalColor } from "@/lib/chart-colors";
 import { formatChartNumber, formatChartPercent, formatCurrency } from "@/lib/chart-format";
-import { EMPTY_VALUE } from "@/lib/format";
+import { EMPTY_VALUE, NUMBER_LOCALE } from "@/lib/format";
 import { downloadBlob } from "@/lib/download";
 import { useGlobalStore } from "@/lib/store";
 import { useActiveCurrency } from "@/hooks/useActiveCompany";
@@ -214,8 +214,8 @@ export default function PredictPage() {
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const mutedColor = isDarkTheme ? "#81858e" : "#6d7178";
-  const lineColor = isDarkTheme ? "#262a2f" : "#e5e6ea";
+  const mutedColor = isDarkTheme ? "#a0a29a" : "#6e6e68";
+  const lineColor = isDarkTheme ? "#2e3631" : "#e2e2dc";
 
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [selectedDataset, setSelectedDataset] = useState("");
@@ -331,7 +331,7 @@ export default function PredictPage() {
   const colorFor = useStableCategoricalColor(selectedModel);
 
   const percentFormatter = useMemo(
-    () => new Intl.NumberFormat(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    () => new Intl.NumberFormat(NUMBER_LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     []
   );
   const dateFormatter = useMemo(() => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }), []);
@@ -1244,14 +1244,14 @@ export default function PredictPage() {
 
   const showEmptyDatasets = !initializing && datasets.length === 0;
   const showEmptyModels = !initializing && !modelsLoading && datasets.length > 0 && models.length === 0;
-  const scenarioBandColor = chartColor(1, isDarkTheme);
+  const scenarioBandColor = chartColor(0, isDarkTheme);
 
   return (
     <section className="space-y-6">
       <PageHeader title={t("title")} subtitle={t("eyebrow")} />
 
       {initializing ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[104px]" />
           ))}
@@ -1319,7 +1319,7 @@ export default function PredictPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy={previewLoading} aria-live="polite">
+              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-busy={previewLoading} aria-live="polite">
                 {modelsLoading || (previewLoading && !preview) ? (
                   Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[104px]" />)
                 ) : (
@@ -1336,7 +1336,7 @@ export default function PredictPage() {
                   defaultOpen={canEdit}
                   className="rounded-xl border border-line p-4"
                 >
-                  <div className="grid grid-cols-2 gap-4 pt-2 lg:grid-cols-4" aria-busy={previewLoading} aria-live="polite">
+                  <div className="grid grid-cols-2 gap-4 pt-2 xl:grid-cols-4" aria-busy={previewLoading} aria-live="polite">
                     {secondaryKpiItems.map((item) => (
                       <StatCard key={item.key} label={item.label} value={item.value} icon={item.icon} trend={item.trend} />
                     ))}
@@ -1587,7 +1587,7 @@ export default function PredictPage() {
                             tickFormatter={(value) => formatChartNumber(Number(value), 1)}
                           />
                           <RechartsTooltip content={renderTimeseriesTooltip} />
-                          <Legend wrapperStyle={{ fontSize: 12, color: mutedColor }} />
+                          <Legend wrapperStyle={{ fontSize: 12, color: mutedColor }} formatter={(value: string) => <span style={{ color: mutedColor }}>{value}</span>} />
                           <Area
                             dataKey="deltaBase"
                             stackId="delta"
@@ -1610,18 +1610,20 @@ export default function PredictPage() {
                           />
                           <Line
                             type="monotone"
-                            dataKey="hero"
-                            name={t("totals.seriesBase")}
+                            dataKey="scenario"
+                            name={t("totals.seriesScenario")}
                             stroke={chartColor(0, isDarkTheme)}
                             strokeWidth={2}
                             dot={false}
                             connectNulls
                           />
+                          {/* Base encima del escenario: si coinciden, la punteada sigue visible sobre el verde. */}
                           <Line
                             type="monotone"
-                            dataKey="scenario"
-                            name={t("totals.seriesScenario")}
-                            stroke={chartColor(1, isDarkTheme)}
+                            dataKey="hero"
+                            name={t("totals.seriesBase")}
+                            stroke={chartHighlight(isDarkTheme)}
+                            strokeDasharray="4 3"
                             strokeWidth={2}
                             dot={false}
                             connectNulls

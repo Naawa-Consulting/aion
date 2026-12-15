@@ -50,6 +50,10 @@ import {
   useStableCategoricalColor,
   CHART_STATUS_LIGHT,
   CHART_STATUS_DARK,
+  MAX_CATEGORICAL_SERIES,
+  chartChrome,
+  chartContext,
+  groupColorOrder,
 } from "@/lib/chart-colors";
 import { formatChartNumber, formatChartPercent, formatCurrency } from "@/lib/chart-format";
 import { buildContributionInsight } from "@/lib/insight-text";
@@ -229,10 +233,10 @@ function AnalysisPageContent() {
   const tErrors = useTranslations("errors");
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
-  const mutedColor = isDarkTheme ? "#81858e" : "#6d7178";
-  const lineColor = isDarkTheme ? "#262a2f" : "#e5e6ea";
-  const surfaceColor = isDarkTheme ? "#16181b" : "#ffffff";
-  const inkColor = isDarkTheme ? "#f2f3f5" : "#17181c";
+  const mutedColor = isDarkTheme ? "#a0a29a" : "#6e6e68";
+  const lineColor = isDarkTheme ? "#2e3631" : "#e2e2dc";
+  const surfaceColor = isDarkTheme ? "#1c221e" : "#ffffff";
+  const inkColor = isDarkTheme ? "#f2f3ef" : "#1c2b21";
   const {
     activeCompanyId,
     datasetId: storedDatasetId,
@@ -796,10 +800,9 @@ function AnalysisPageContent() {
   );
 
   // A03-R3: sort by magnitude (sum of |value| across the whole period) before assigning color,
-  // same principle as groupColorMap/proportionSegments below, and fold anything past the 8
-  // categorical slots into one real "Otros" series (summed per period) instead of letting
+  // same principle as groupColorMap/proportionSegments below, and fold anything past the
+  // categorical slots (5 desde la paleta naawa, B-016) into one real "Otros" series (summed per period) instead of letting
   // `chartColor` silently paint several distinct series the same flat overflow neutral.
-  const MAX_CATEGORICAL_SERIES = 8;
   const sortedSeries = useMemo(() => {
     if (!stacked) return [];
     const baseline = stacked.series.filter((s) => isBaselineKey(s.key));
@@ -813,18 +816,6 @@ function AnalysisPageContent() {
     const otherValues = stacked.index.map((_, idx) => overflow.reduce((sum, s) => sum + (s.values[idx] ?? 0), 0));
     return [...baseline, ...kept, { key: OTHER_SERIES_KEY, values: otherValues }];
   }, [stacked]);
-
-  const seriesColorMap = useMemo(() => {
-    const map: Record<string, string> = {};
-    sortedSeries.forEach((series) => {
-      // Baseline and the "Otros" bucket are fixed neutrals, not categorical slots — neither is
-      // "un canal" (same rule executive-summary's proportion chart already established).
-      map[series.key] =
-        isBaselineKey(series.key) ? mutedColor : series.key === OTHER_SERIES_KEY ? overflowColor(isDarkTheme) : colorFor(series.key, isDarkTheme);
-    });
-    return map;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortedSeries, isDarkTheme]);
 
   const groupedSeries = useMemo(() => {
     if (!stacked) return [];
@@ -867,12 +858,26 @@ function AnalysisPageContent() {
   // order below stays sorted by magnitude — a group's color never changes with its rank.
   const groupColorMap = useMemo(() => {
     if (!summary) return {};
-    const colorOrder = [...nonBaselineGroups]
-      .map((g: any) => g.group_name || g.group_id || "")
-      .sort((a, b) => a.localeCompare(b));
+    const colorOrder = groupColorOrder(
+      nonBaselineGroups.map((g: any) => ({ name: g.group_name || g.group_id || "", isSeasonal: g.is_seasonal, isMedia: g.is_media }))
+    );
     return assignCategoricalColors(colorOrder, isDarkTheme);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary, nonBaselineGroups, isDarkTheme]);
+
+  const seriesColorMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    sortedSeries.forEach((series) => {
+      // Baseline and the "Otros" bucket are fixed neutrals, not categorical slots — neither is
+      // "un canal" (same rule executive-summary's proportion chart already established).
+      // Agrupado por grupo, la serie toma el color del grupo (groupColorMap): el mismo que en la
+      // cascada y las tarjetas, no uno por orden de magnitud (B-016: el color sigue a la entidad).
+      map[series.key] =
+        isBaselineKey(series.key) ? chartContext(isDarkTheme) : series.key === OTHER_SERIES_KEY ? overflowColor(isDarkTheme) : groupColorMap[series.key] ?? colorFor(series.key, isDarkTheme);
+    });
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sortedSeries, isDarkTheme, groupColorMap]);
 
   // Proportion bar: one 100%-stacked bar instead of N separate cards/bars — resolves the
   // KPI-grid "holes" the Fase 7 audit flagged (fewer than 4 groups left empty slots).
@@ -1125,6 +1130,27 @@ function AnalysisPageContent() {
         : { variant: "warning" as const, label: t("kpis.negative") }
       : null;
 
+  // B-016 · «Nota del modelo» (aside verde claro del canvas naawa). Texto 100% derivado de los
+  // datos: el canal modelado con mayor ROI y, si hay más de uno, el de menor. Sin economía
+  // configurada o sin canales con ROI no se muestra (nunca una nota con «—»).
+  const modelNote = (() => {
+    if (!economics?.economics_configured) return null;
+    const ranked = economics.channels
+      .filter((ch) => ch.is_modeled && ch.roi !== null && ch.roi !== undefined && Number.isFinite(ch.roi))
+      .sort((a, b) => (b.roi as number) - (a.roi as number));
+    if (ranked.length === 0) return null;
+    const best = ranked[0];
+    const worst = ranked.length > 1 ? ranked[ranked.length - 1] : null;
+    const invShare = formatChartPercent(best.share_of_investment * 100, 0);
+    return {
+      title: t("modelNote.titleBest", { name: best.name }),
+      body: worst
+        ? t("modelNote.bodyMulti", { invShare, roi: fmtRoi(best.roi), worst: worst.name, worstRoi: fmtRoi(worst.roi) })
+        : t("modelNote.bodySingle", { invShare, roi: fmtRoi(best.roi) }),
+    };
+  })();
+  const roiFeatured = Boolean(economics?.economics_configured && roiValue !== null && Number.isFinite(roiValue));
+
   const tabItems = [
     {
       id: "table",
@@ -1357,11 +1383,11 @@ function AnalysisPageContent() {
                       style: { fill: mutedColor, fontSize: 11, textAnchor: "middle" },
                     }}
                   />
-                  <Tooltip content={<StackChartTooltip percentMode={asPercent} onSeriesHover={setHighlightedKey} totalLabel={tCommon("total")} />} />
+                  <Tooltip cursor={{ fill: lineColor, opacity: 0.6 }} content={<StackChartTooltip percentMode={asPercent} onSeriesHover={setHighlightedKey} totalLabel={tCommon("total")} />} />
                   <Legend
                     wrapperStyle={{ fontSize: 12, color: mutedColor, cursor: "pointer" }}
                     formatter={(value: string, entry: any) => (
-                      <span style={{ opacity: hiddenTimeseriesKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
+                      <span style={{ color: mutedColor, opacity: hiddenTimeseriesKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
                     )}
                     onClick={(entry: any) => toggleTimeseriesKey(entry.dataKey)}
                   />
@@ -1468,11 +1494,13 @@ function AnalysisPageContent() {
                         cursor={{ stroke: lineColor, strokeDasharray: "3 3" }}
                         formatter={(value: number) => formatChartNumber(value, 0)}
                         contentStyle={{ background: surfaceColor, borderColor: lineColor, fontSize: 12 }}
+                          itemStyle={{ color: inkColor }}
+                          labelStyle={{ color: inkColor }}
                       />
                       <Legend
                         wrapperStyle={{ fontSize: 12, color: mutedColor, cursor: "pointer" }}
                         formatter={(value: string, entry: any) => (
-                          <span style={{ opacity: hiddenEconomicsKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
+                          <span style={{ color: mutedColor, opacity: hiddenEconomicsKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
                         )}
                         onClick={(entry: any) => toggleEconomicsKey(entry.dataKey)}
                       />
@@ -1480,7 +1508,7 @@ function AnalysisPageContent() {
                         type="monotone"
                         dataKey="investment"
                         name={t("economics.seriesInvestmentTotal")}
-                        stroke={chartColor(1, isDarkTheme)}
+                        stroke={chartColor(2, isDarkTheme)}
                         dot={false}
                         hide={hiddenEconomicsKeys.includes("investment")}
                       />
@@ -1488,7 +1516,7 @@ function AnalysisPageContent() {
                         type="monotone"
                         dataKey="revenue"
                         name={t("economics.seriesRevenueTotal")}
-                        stroke={chartColor(2, isDarkTheme)}
+                        stroke={chartColor(0, isDarkTheme)}
                         dot={false}
                         hide={hiddenEconomicsKeys.includes("revenue")}
                       />
@@ -1497,7 +1525,7 @@ function AnalysisPageContent() {
                           type="monotone"
                           dataKey="channel_investment"
                           name={t("economics.seriesInvestmentChannel")}
-                          stroke={chartColor(1, isDarkTheme)}
+                          stroke={chartColor(2, isDarkTheme)}
                           strokeDasharray="4 4"
                           dot={false}
                         />
@@ -1507,7 +1535,7 @@ function AnalysisPageContent() {
                           type="monotone"
                           dataKey="channel_revenue"
                           name={t("economics.seriesRevenueChannel")}
-                          stroke={chartColor(2, isDarkTheme)}
+                          stroke={chartColor(0, isDarkTheme)}
                           strokeDasharray="4 4"
                           dot={false}
                         />
@@ -1603,7 +1631,7 @@ function AnalysisPageContent() {
       </div>
 
       {initializing ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[104px]" />
           ))}
@@ -1722,11 +1750,21 @@ function AnalysisPageContent() {
               )}
 
               {/* Resumen: siempre visible, la vitrina de la tesis (KPIs + proporción por grupo). */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy={loading} aria-live="polite">
+              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-busy={loading} aria-live="polite">
                 {loading ? (
                   Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[104px]" />)
                 ) : (
                   <>
+                    {/* B-016: el ROI es «el dato» de la página — tile destacado (grafito + lima) y
+                        primero. Sin economía configurada vuelve a ser un tile normal con su badge. */}
+                    <StatCard
+                      label={t("kpis.roi")}
+                      value={economics?.economics_configured ? fmtRoi(roiValue) : EMPTY_VALUE}
+                      featured={roiFeatured}
+                      icon={<InfoTooltip label={t("kpis.roi")} content={t("kpis.roiTooltip")} />}
+                      caption={roiFeatured ? `${t("kpis.roiCaption")} · ${roiBadge?.label ?? ""}` : undefined}
+                      trend={!roiFeatured && roiBadge ? <Badge variant={roiBadge.variant}>{roiBadge.label}</Badge> : undefined}
+                    />
                     <StatCard
                       label={t("kpis.fit")}
                       value={selectedModelInfo?.r2 != null ? formatChartPercent(selectedModelInfo.r2 * 100, 1) : EMPTY_VALUE}
@@ -1780,12 +1818,6 @@ function AnalysisPageContent() {
                       />
                     ))}
                     <StatCard
-                      label={t("kpis.roi")}
-                      value={economics?.economics_configured ? fmtRoi(roiValue) : EMPTY_VALUE}
-                      icon={<InfoTooltip label={t("kpis.roi")} content={t("kpis.roiTooltip")} />}
-                      trend={roiBadge ? <Badge variant={roiBadge.variant}>{roiBadge.label}</Badge> : undefined}
-                    />
-                    <StatCard
                       label={t("kpis.roas")}
                       value={economics?.economics_configured ? fmtRoas(economics?.totals.roas) : EMPTY_VALUE}
                       icon={<InfoTooltip label={t("kpis.roas")} content={t("kpis.roasTooltip")} />}
@@ -1794,7 +1826,8 @@ function AnalysisPageContent() {
                 )}
               </div>
 
-              <Card className="space-y-3">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+              <Card className="min-w-0 space-y-3 lg:flex-[3]">
                 <CardHeader as="h2" title={t("proportion.title")} subtitle={t("proportion.subtitle", { yVar: yVarOrFallback })} />
                 {analysisInsight && !loading && <p className="text-sm text-ink">{analysisInsight}</p>}
                 {loading ? (
@@ -1814,6 +1847,20 @@ function AnalysisPageContent() {
                   />
                 )}
               </Card>
+              {modelNote && !loading && (
+                <aside className="flex min-w-0 flex-col gap-3 bg-accent-bg p-6 sm:p-7 lg:flex-[2]">
+                  <span className="text-2xs font-medium uppercase tracking-label text-accent">{t("modelNote.eyebrow")}</span>
+                  <h3 className="font-sans text-xl font-semibold leading-snug text-ink">{modelNote.title}</h3>
+                  <p className="text-base leading-relaxed text-ink-2">{modelNote.body}</p>
+                  <Link
+                    href="/predict"
+                    className="no-print mt-auto pt-2 font-sans text-sm font-semibold text-accent underline decoration-lime decoration-2 underline-offset-4"
+                  >
+                    {t("modelNote.cta")}
+                  </Link>
+                </aside>
+              )}
+              </div>
 
               {/* Fase 6/A10-R7: comparación compacta hero/challenger — no reemplaza el detalle
                   técnico, solo pone dos modelos lado a lado sin salir de la página. */}
@@ -1971,6 +2018,9 @@ function SaturationCurveChart({
             label={{ value: yAxisLabel, angle: -90, position: "insideLeft", style: { fontSize: 10, textAnchor: "middle" } }}
           />
           <Tooltip
+            itemStyle={{ color: chartChrome(isDark).ink }}
+            labelStyle={{ color: chartChrome(isDark).ink }}
+            contentStyle={{ background: chartChrome(isDark).surface, borderColor: chartChrome(isDark).line, fontSize: 12 }}
             formatter={(v: number) => [formatChartPercent(v * 100, 1), saturationTooltipLabel]}
             labelFormatter={(v: number) => `${levelTooltipLabel}: ${formatChartNumber(v, 1)}`}
           />
@@ -1984,7 +2034,8 @@ function SaturationCurveChart({
           {displayMean != null && (
             <ReferenceLine
               x={displayMean}
-              stroke={statusColors.good}
+              // Referencia, no estado: en gris de contexto para no competir con la curva (verde).
+              stroke={chartContext(isDark)}
               strokeDasharray="4 4"
               // "insideBottomLeft" (not Right): the label's left edge anchors at the line and
               // extends rightward. `rawMean` sits well left of `domainMax` (domain padding is

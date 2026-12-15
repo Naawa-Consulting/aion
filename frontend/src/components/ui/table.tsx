@@ -9,14 +9,14 @@ type TableProps = React.HTMLAttributes<HTMLTableElement> & {
 // Contenedor con scroll-x propio (nunca deja que la tabla desborde la página) + borde consistente.
 export function Table({ className, wrapperClassName, ...props }: TableProps) {
   return (
-    <div className={clsx("overflow-x-auto rounded-xl border border-line", wrapperClassName)}>
+    <div className={clsx("overflow-x-auto border border-line bg-surface", wrapperClassName)}>
       <table className={clsx("w-full border-collapse text-sm", className)} {...props} />
     </div>
   );
 }
 
 export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={clsx("bg-surface-2", className)} {...props} />;
+  return <thead className={clsx(className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
@@ -35,7 +35,9 @@ export function Th({ className, scope = "col", sortDirection, onSort, children, 
     <th
       scope={scope}
       className={clsx(
-        "px-3 py-2 text-left text-2xs font-medium uppercase tracking-wide text-muted",
+        // Rediseño naawa: filete oscuro bajo el encabezado. Va en la celda (no en <thead>): con
+        // border-collapse, el borde de la fila (TableRow) le gana al del grupo de filas.
+        "border-b border-ink px-4 py-3 text-left text-2xs font-medium uppercase tracking-label text-muted",
         className
       )}
       {...props}
@@ -44,7 +46,7 @@ export function Th({ className, scope = "col", sortDirection, onSort, children, 
         <button
           type="button"
           onClick={onSort}
-          className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex items-center gap-1 uppercase tracking-label hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {children}
           {sortDirection === "asc" ? (
@@ -63,5 +65,5 @@ export function Th({ className, scope = "col", sortDirection, onSort, children, 
 }
 
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={clsx("px-3 py-2 text-ink", className)} {...props} />;
+  return <td className={clsx("px-4 py-2.5 tabular-nums text-ink", className)} {...props} />;
 }

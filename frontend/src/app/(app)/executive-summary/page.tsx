@@ -25,7 +25,7 @@ import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { apiFetch, ApiError } from "@/lib/api";
 import { EMPTY_VALUE } from "@/lib/format";
 import { formatChartNumber, formatChartPercent, formatCurrency } from "@/lib/chart-format";
-import { assignCategoricalColors } from "@/lib/chart-colors";
+import { assignCategoricalColors, groupColorOrder } from "@/lib/chart-colors";
 import { buildContributionInsight } from "@/lib/insight-text";
 import { useGlobalStore } from "@/lib/store";
 import { useActiveCurrency } from "@/hooks/useActiveCompany";
@@ -40,6 +40,7 @@ type GroupContribution = {
   contribution: number;
   percent: number;
   is_seasonal?: boolean;
+  is_media?: boolean;
 };
 type Summary = {
   model: { id: string; name: string; y_var: string; y_var_display_name?: string | null; y_var_unit?: string | null };
@@ -138,7 +139,7 @@ export default function ExecutiveSummaryPage() {
   const tErrors = useTranslations("errors");
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
-  const mutedColor = isDarkTheme ? "#81858e" : "#6d7178";
+  const mutedColor = isDarkTheme ? "#a0a29a" : "#6e6e68";
   const { activeCompanyId } = useGlobalStore();
   const currency = useActiveCurrency();
   const { locale } = useLocaleToggle();
@@ -301,9 +302,9 @@ export default function ExecutiveSummaryPage() {
   const groups = summary?.groups ?? [];
   const baselineGroup = groups.find((g) => g.group_id === "baseline" || g.group_name?.toLowerCase() === "baseline");
   const nonBaselineGroups = groups.filter((g) => g !== baselineGroup);
-  const colorOrder = [...nonBaselineGroups]
-    .map((g) => g.group_name || g.group_id || "")
-    .sort((a, b) => a.localeCompare(b));
+  const colorOrder = groupColorOrder(
+    nonBaselineGroups.map((g) => ({ name: g.group_name || g.group_id || "", isSeasonal: g.is_seasonal, isMedia: g.is_media }))
+  );
   const colorMap = assignCategoricalColors(colorOrder, isDarkTheme);
   const chartGroups = [...nonBaselineGroups].sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
   const yVar = summary?.model?.y_var ?? "";
@@ -406,7 +407,7 @@ export default function ExecutiveSummaryPage() {
       </div>
 
       {initializing || modelsLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[104px]" />
           ))}
@@ -522,7 +523,7 @@ export default function ExecutiveSummaryPage() {
 
               <p className="text-xs text-muted">{t("causalityNote")}</p>
 
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy={loading} aria-live="polite">
+              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-busy={loading} aria-live="polite">
                 {loading ? (
                   Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[104px]" />)
                 ) : (

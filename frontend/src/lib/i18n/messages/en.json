@@ -95,7 +95,10 @@
     "incompleteTransform": "Variables still uncategorized",
     "incompleteModeling": "No hero model yet",
     "incompleteAnalysis": "Set up the model's economics to see ROI/ROAS",
-    "incompletePredict": "No scenarios created yet"
+    "incompletePredict": "No scenarios created yet",
+    "modulesNav": "Modules",
+    "flow": "Workflow",
+    "currentModule": "Current module: {name}"
   },
   "executiveSummary": {
     "eyebrow": "Executive view",
@@ -211,7 +214,10 @@
       "vifTooltip": "Highest variance inflation factor among predictors — above 5 signals multicollinearity that can distort coefficients.",
       "durbinWatson": "Durbin-Watson",
       "durbinWatsonTooltip": "Tests for autocorrelation in the residuals. Close to 2 is ideal; below 1.5 or above 2.5 signals the model is missing a pattern over time.",
-      "quality": { "good": "Good", "review": "Review" },
+      "quality": {
+        "good": "Good",
+        "review": "Review"
+      },
       "noHero": {
         "title": "No hero model yet",
         "description": "Pick predictors and save a model, then mark it as Hero to see it here.",
@@ -420,7 +426,8 @@
       "roasTooltip": "revenue / investment, over the selected period.",
       "notConfigured": "Not configured",
       "positive": "Positive",
-      "negative": "Negative"
+      "negative": "Negative",
+      "roiCaption": "Return on media investment"
     },
     "proportion": {
       "title": "Contribution by group",
@@ -543,6 +550,13 @@
       "exportSummaryTableFailed": "Failed to export summary table",
       "exportStackedFailed": "Failed to export stacked data",
       "selectDatasetAndModel": "Select a dataset and model first"
+    },
+    "modelNote": {
+      "eyebrow": "Model note",
+      "titleBest": "{name} is the most profitable channel",
+      "bodyMulti": "With {invShare} of media investment it delivers an ROI of {roi}. {worst} has the lowest return (ROI {worstRoi}).",
+      "bodySingle": "With {invShare} of media investment it delivers an ROI of {roi}.",
+      "cta": "Try it in Predict →"
     }
   },
   "planner": {
@@ -856,7 +870,11 @@
       "strict": "Strict (schema must match)",
       "force": "Force (allow added/removed columns)",
       "differencesTitle": "Schema differences",
-      "differences": { "added": "Added", "removed": "Removed", "typeChanges": "Type changes" },
+      "differences": {
+        "added": "Added",
+        "removed": "Removed",
+        "typeChanges": "Type changes"
+      },
       "uploadReplace": "Upload & replace",
       "uploading": "Uploading new version..."
     },
@@ -866,7 +884,10 @@
       "none": "No version history available.",
       "version": "Version {version}"
     },
-    "renameModal": { "title": "Rename dataset", "label": "Display name" },
+    "renameModal": {
+      "title": "Rename dataset",
+      "label": "Display name"
+    },
     "deleteModal": {
       "title": "Delete dataset",
       "bodyCascade": "This will delete {name} and all dependent transforms/models.",
@@ -1238,6 +1259,12 @@
       "invalidCredentials": "Incorrect email or password.",
       "emailNotConfirmed": "Confirm your email before signing in.",
       "tooManyRequests": "Too many attempts. Please wait a moment and try again."
-    }
+    },
+    "heading": "Sign in"
+  },
+  "shell": {
+    "productOf": "A product of",
+    "userMenu": "User menu",
+    "theme": "Toggle light/dark theme"
   }
 }

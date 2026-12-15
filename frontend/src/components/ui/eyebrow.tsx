@@ -13,7 +13,7 @@ type EyebrowProps = React.HTMLAttributes<HTMLSpanElement | HTMLLabelElement> & {
 // hoy hay 37 usos de Eyebrow y 0 `htmlFor` en toda la app. Los call sites existentes no cambian
 // hasta que su página adopte la asociación en su propio pase (Fase 7.4-7.8).
 export function Eyebrow({ className, children, htmlFor, ...props }: EyebrowProps) {
-  const classes = clsx("block text-xs font-medium uppercase tracking-wide text-muted", className);
+  const classes = clsx("block text-xs font-medium uppercase tracking-label text-muted", className);
   if (htmlFor) {
     return (
       <label htmlFor={htmlFor} className={classes} {...(props as React.LabelHTMLAttributes<HTMLLabelElement>)}>

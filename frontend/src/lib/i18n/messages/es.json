@@ -79,12 +79,12 @@
   },
   "nav": {
     "datasets": "Datasets",
-    "transform": "Transform",
-    "modeling": "Modeling",
-    "analysis": "Analysis",
-    "predict": "Predict",
-    "executiveSummary": "Resumen Ejecutivo",
-    "admin": "Admin"
+    "transform": "Transformar",
+    "modeling": "Modelado",
+    "analysis": "Análisis",
+    "predict": "Predicción",
+    "executiveSummary": "Resumen ejecutivo",
+    "admin": "Administración"
   },
   "sidebar": {
     "collapse": "Colapsar navegación",
@@ -95,7 +95,10 @@
     "incompleteTransform": "Faltan variables por categorizar",
     "incompleteModeling": "Falta un modelo hero",
     "incompleteAnalysis": "Configura la economía del modelo para ver ROI/ROAS",
-    "incompletePredict": "Aún no hay escenarios creados"
+    "incompletePredict": "Aún no hay escenarios creados",
+    "modulesNav": "Módulos",
+    "flow": "Flujo",
+    "currentModule": "Módulo actual: {name}"
   },
   "executiveSummary": {
     "eyebrow": "Vista ejecutiva",
@@ -211,7 +214,10 @@
       "vifTooltip": "Mayor factor de inflación de varianza entre los predictores — por encima de 5 indica multicolinealidad que puede distorsionar los coeficientes.",
       "durbinWatson": "Durbin-Watson",
       "durbinWatsonTooltip": "Prueba de autocorrelación en los residuales. Cercano a 2 es ideal; por debajo de 1.5 o por encima de 2.5 indica que al modelo le falta capturar un patrón en el tiempo.",
-      "quality": { "good": "Bueno", "review": "Revisar" },
+      "quality": {
+        "good": "Bueno",
+        "review": "Revisar"
+      },
       "noHero": {
         "title": "Todavía no hay un modelo hero",
         "description": "Elige predictores y guarda un modelo, luego márcalo como Hero para verlo aquí.",
@@ -420,7 +426,8 @@
       "roasTooltip": "ingreso / inversión, en el periodo seleccionado.",
       "notConfigured": "No configurado",
       "positive": "Positivo",
-      "negative": "Negativo"
+      "negative": "Negativo",
+      "roiCaption": "Retorno de la inversión en medios"
     },
     "proportion": {
       "title": "Contribución por grupo",
@@ -543,6 +550,13 @@
       "exportSummaryTableFailed": "No se pudo exportar la tabla de resumen",
       "exportStackedFailed": "No se pudieron exportar los datos de la serie de tiempo",
       "selectDatasetAndModel": "Selecciona un dataset y un modelo primero"
+    },
+    "modelNote": {
+      "eyebrow": "Nota del modelo",
+      "titleBest": "{name} es el canal más rentable",
+      "bodyMulti": "Con {invShare} de la inversión en medios logra un ROI de {roi}. {worst} es el de menor retorno (ROI {worstRoi}).",
+      "bodySingle": "Con {invShare} de la inversión en medios logra un ROI de {roi}.",
+      "cta": "Probar en Predicción →"
     }
   },
   "planner": {
@@ -856,7 +870,11 @@
       "strict": "Estricta (el esquema debe coincidir)",
       "force": "Forzada (permite columnas agregadas/eliminadas)",
       "differencesTitle": "Diferencias de esquema",
-      "differences": { "added": "Agregadas", "removed": "Eliminadas", "typeChanges": "Cambios de tipo" },
+      "differences": {
+        "added": "Agregadas",
+        "removed": "Eliminadas",
+        "typeChanges": "Cambios de tipo"
+      },
       "uploadReplace": "Subir y reemplazar",
       "uploading": "Subiendo nueva versión..."
     },
@@ -866,7 +884,10 @@
       "none": "No hay historial de versiones disponible.",
       "version": "Versión {version}"
     },
-    "renameModal": { "title": "Renombrar dataset", "label": "Nombre a mostrar" },
+    "renameModal": {
+      "title": "Renombrar dataset",
+      "label": "Nombre a mostrar"
+    },
     "deleteModal": {
       "title": "Eliminar dataset",
       "bodyCascade": "Esto eliminará {name} y todas las transformaciones/modelos dependientes.",
@@ -1238,6 +1259,12 @@
       "invalidCredentials": "Correo o contraseña incorrectos.",
       "emailNotConfirmed": "Confirma tu correo antes de iniciar sesión.",
       "tooManyRequests": "Demasiados intentos. Espera un momento e inténtalo de nuevo."
-    }
+    },
+    "heading": "Inicia sesión"
+  },
+  "shell": {
+    "productOf": "Un producto de",
+    "userMenu": "Menú de usuario",
+    "theme": "Cambiar tema claro/oscuro"
   }
 }

@@ -8,7 +8,10 @@ aportan contexto). Convenciones y arquitectura conceptual completas en `CLAUDE.m
 
 - `README.md` — descripción del proyecto y estado actual.
 - `INDEX.md` — este archivo.
-- `BITACORA.md` — historial de decisiones, pendientes y archivos generados.
+- `BITACORA.md` — historial de trabajo y decisiones (más reciente arriba). Al final, apéndice
+  archivado con la antigua checklist "Pendientes abiertos" (hasta 2026-12-10).
+- `BACKLOG.md` — pendientes del proyecto (necesidades, ideas, peticiones, bugs) con IDs `B-NNN`,
+  secciones Ahora / Siguiente / Ideas.
 - `CLAUDE.md` — arquitectura técnica y reglas operativas para Claude Code.
 - `docs/README.md` — especificación técnica por módulo (endpoints/contratos).
 - `docs/DIRECCION-VISUAL.md` — especificación de diseño (Fase 7.1): tesis, paleta verificada contra
@@ -111,11 +114,13 @@ aportan contexto). Convenciones y arquitectura conceptual completas en `CLAUDE.m
   — fuera del route group `(app)`, para que no hereden el shell de producto.
 - `src/app/layout.tsx` — layout raíz: `ThemeProvider` + `LocaleProvider` + `Toaster` (sin shell,
   eso vive en `(app)/layout.tsx`).
-- `src/components/AppShell.tsx` — chrome de producto (Fase 7.3, Dirección C "Panel" —
-  `docs/DIRECCION-VISUAL.md`): resuelve `usePipelineContext()` una sola vez y lo pasa a
-  `Sidebar.tsx` (colapsable, pipeline numerado 1-5 + indicadores de paso incompleto, separador +
-  Resumen Ejecutivo/Admin, drawer en móvil) y a `TopBar.tsx` (hamburguesa en móvil,
-  `CompanySwitcher`, toggle de idioma `ES`/`EN`, toggle de tema, `UserMenu`).
+- `src/components/AppShell.tsx` — chrome de producto (rediseño naawa, B-014): resuelve
+  `usePipelineContext()` una sola vez y lo pasa a `Sidebar.tsx` (riel Verde Marca 72px colapsado /
+  240px expandido, pasos 01-05 + indicadores de paso incompleto, Resumen Ejecutivo/Admin; en móvil
+  barra verde con menú desplegable), `TopBar.tsx` (`CompanySwitcher`, ES/EN segmentado, tema,
+  `UserMenu` con iniciales) y el footer con el endoso «un producto de naawa».
+- `src/components/brand/aion-logo.tsx` — `AionMark` (símbolo de 5 barras), `AionLogo` (símbolo +
+  wordmark) y `NaawaEndorsement`. Logos de naawa en `public/brand/`; favicon en `src/app/icon.svg`.
 - `src/hooks/usePipelineContext.ts` — resuelve `hasDataset`/`hasTimeVariable`/`hasHeroModel` a
   partir de `GET /datasets` + `GET /datasets/{id}/models-with-roles`, para los indicadores de
   paso incompleto del Sidebar (una sola resolución en `AppShell`, no una por página).
@@ -152,7 +157,8 @@ aportan contexto). Convenciones y arquitectura conceptual completas en `CLAUDE.m
   `error-text`, `eyebrow`, `icon-button`, `skeleton`, `empty-state`, `page-header`, `stat-card`,
   `table`, `row-actions`, `tooltip`, `tabs` (Fase 7.5), `disclosure` (Fase 7.5, Resumen/Detalle),
   `global-loading-overlay` (Fase 8.2, overlay central de proceso largo, alimentado por
-  `lib/store.ts::longOperation`, montado una sola vez en `AppShell.tsx`).
+  `lib/store.ts::longOperation`, montado una sola vez en `AppShell.tsx`), `number-input` (campo de
+  montos con separador de miles en vivo).
   Preferir reusar estos antes de crear uno nuevo.
 - `src/components/modeling/SelectedPredictorsQuickView.tsx` — resumen de predictores
   seleccionados en Modeling.

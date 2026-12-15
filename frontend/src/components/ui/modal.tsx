@@ -59,7 +59,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#222623]/50 px-4"
           onClick={onClose}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -72,7 +72,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className="w-full max-w-lg rounded-xl border border-line bg-surface p-6 shadow-[var(--shadow-soft)] focus:outline-none"
+            className="w-full max-w-lg border border-line-2 bg-surface p-6 focus:outline-none"
             onClick={(event) => event.stopPropagation()}
             initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -80,10 +80,10 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             transition={{ duration: 0.18, ease: "easeOut" }}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h3 id={titleId} className="text-lg font-semibold text-ink">
+              <h3 id={titleId} className="text-xl font-semibold text-ink">
                 {title}
               </h3>
-              <button onClick={onClose} aria-label={tCommon("close")} className="rounded-full p-2 hover:bg-surface-2">
+              <button onClick={onClose} aria-label={tCommon("close")} className="p-2 hover:bg-surface-2">
                 <X className="h-4 w-4" />
               </button>
             </div>

@@ -4,16 +4,12 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
-import { Sun, Moon, Languages, BarChart3, GitBranch, TrendingUp } from "lucide-react";
-
-import { Card, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/error-text";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { IconButton } from "@/components/ui/icon-button";
-import { useLocaleToggle } from "@/components/providers/locale-provider";
+import { AionLogo, NaawaEndorsement } from "@/components/brand/aion-logo";
+import { LanguageToggle } from "@/components/TopBar";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { apiFetch } from "@/lib/api";
 import { useGlobalStore, type Role } from "@/lib/store";
@@ -50,51 +46,6 @@ function translateAuthError(message: string, t: ReturnType<typeof useTranslation
   return known[message] || message;
 }
 
-function HeaderToggles() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const { locale, setLocale } = useLocaleToggle();
-  const isDark = resolvedTheme === "dark";
-  return (
-    <div className="absolute right-4 top-4 flex items-center gap-2 sm:right-6 sm:top-6">
-      <IconButton
-        aria-label={locale === "es" ? "Switch to English" : "Cambiar a español"}
-        onClick={() => setLocale(locale === "es" ? "en" : "es")}
-      >
-        <Languages className="h-4 w-4" />
-      </IconButton>
-      <IconButton aria-label="Toggle theme" onClick={() => setTheme(isDark ? "light" : "dark")}>
-        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-      </IconButton>
-    </div>
-  );
-}
-
-function BrandPanel() {
-  const t = useTranslations("login");
-  const features = [
-    { icon: GitBranch, text: t("features.pipeline") },
-    { icon: BarChart3, text: t("features.attribution") },
-    { icon: TrendingUp, text: t("features.forecast") },
-  ];
-  return (
-    <div className="hidden flex-col justify-center gap-8 bg-surface-2 px-12 lg:flex lg:w-1/2">
-      <div className="max-w-sm space-y-3">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">Aion</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-ink">{t("tagline")}</h1>
-        <p className="text-sm text-muted">{t("subtagline")}</p>
-      </div>
-      <ul className="max-w-sm space-y-4">
-        {features.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-start gap-3 text-sm text-ink-2">
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
-            <span>{text}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -121,10 +72,11 @@ function LoginForm() {
   }
 
   return (
-    <Card padding="lg" className="w-full max-w-sm">
-      <CardHeader as="h2" title="Aion" subtitle={t("subtitle")} />
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="space-y-1">
+    <div className="flex w-full max-w-[400px] flex-col gap-7">
+      <AionLogo markSize={34} wordSize={48} className="mb-3" />
+      <h1 className="text-2xl font-semibold leading-tight text-ink">{t("heading")}</h1>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+        <div className="flex flex-col gap-2">
           <Eyebrow htmlFor="login-email">{t("emailLabel")}</Eyebrow>
           <Input
             id="login-email"
@@ -133,9 +85,11 @@ function LoginForm() {
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="email"
+            placeholder="nombre@empresa.com"
+            className="h-12 font-serif text-md"
           />
         </div>
-        <div className="space-y-1">
+        <div className="flex flex-col gap-2">
           <Eyebrow htmlFor="login-password">{t("passwordLabel")}</Eyebrow>
           <Input
             id="login-password"
@@ -144,32 +98,42 @@ function LoginForm() {
             onChange={(e) => setPassword(e.target.value)}
             required
             autoComplete="current-password"
+            className="h-12 text-md"
           />
         </div>
         <div aria-live="polite">{error && <ErrorText className="text-sm">{error}</ErrorText>}</div>
-        <Button type="submit" size="lg" disabled={loading} className="w-full">
+        <Button type="submit" size="lg" disabled={loading} className="h-12 w-full text-md">
           {loading ? t("submitting") : t("submit")}
         </Button>
       </form>
-      <div className="mt-4 text-center">
-        <Link href="/reset-password" className="text-sm text-accent hover:underline">
-          {t("forgotPassword")}
-        </Link>
-      </div>
-    </Card>
+      <Link
+        href="/reset-password"
+        className="self-start font-serif text-[15px] text-accent underline decoration-lime decoration-2 underline-offset-4 hover:text-ink"
+      >
+        {t("forgotPassword")}
+      </Link>
+    </div>
   );
 }
 
+// Rediseño naawa (B-014): acceso en una sola columna — logo aion + formulario centrado, selector
+// de idioma arriba a la derecha y el endoso «un producto de naawa» en el pie. Sin panel lateral.
 export default function LoginPage() {
+  const tShell = useTranslations("shell");
   return (
-    <div className="relative flex min-h-screen">
-      <HeaderToggles />
-      <BrandPanel />
-      <div className="flex flex-1 items-center justify-center px-6 py-16">
+    <div className="flex min-h-screen flex-col bg-plane px-5 py-5 md:px-14 md:py-10">
+      <div className="flex justify-end">
+        <LanguageToggle />
+      </div>
+      <main className="flex flex-1 items-center justify-center py-12">
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>
-      </div>
+      </main>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
+        <NaawaEndorsement label={tShell("productOf")} tone="positive" />
+        <span className="font-serif text-sm text-muted">© {new Date().getFullYear()} naawa</span>
+      </footer>
     </div>
   );
 }

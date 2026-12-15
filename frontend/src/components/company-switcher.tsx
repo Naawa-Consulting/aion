@@ -40,8 +40,8 @@ export function CompanySwitcher() {
 
   if (memberships.length === 1 && active) {
     return (
-      <div className="hidden sm:flex items-center gap-2 text-sm">
-        <span className="text-muted">{active.companyName}</span>
+      <div className="flex min-w-0 items-center gap-2 text-base">
+        <span className="truncate text-ink">{active.companyName}</span>
         <Badge variant={roleBadgeVariant(active.role)}>{roleLabel(active.role)}</Badge>
       </div>
     );
@@ -50,10 +50,11 @@ export function CompanySwitcher() {
   return (
     <>
       <Dropdown
+        align="left"
         trigger={
-          <span className="flex items-center gap-1 text-sm">
-            {active?.companyName ?? "Selecciona compañía"}
-            <ChevronDown className="h-3 w-3" />
+          <span className="flex h-10 max-w-[60vw] items-center gap-2.5 border border-line-2 bg-surface px-3.5 text-base text-ink hover:bg-surface-2">
+            <span className="truncate">{active?.companyName ?? "Selecciona compañía"}</span>
+            <ChevronDown className="h-3 w-3 shrink-0 text-ink-2" />
           </span>
         }
       >

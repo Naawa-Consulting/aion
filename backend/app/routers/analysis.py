@@ -342,6 +342,8 @@ def summary(
             # media) groups from non-actionable ones — baseline (gid not in g_map) and any
             # group flagged Group.is_seasonal both read as not actionable.
             "is_seasonal": bool(g_map[gid].is_seasonal) if gid in g_map else False,
+            # B-016: groups of media (Group.apply_media_transform) take the first chart color.
+            "is_media": bool(g_map[gid].apply_media_transform) if gid in g_map else False,
             "contribution": float(val),
             "percent": percent(val),
         }

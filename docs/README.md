@@ -268,6 +268,12 @@ decay/half-life/K/S inline. The Hill-curve chart itself moved to `/analysis` in 
   `actionable?: boolean` (baseline and any `is_seasonal` group render at reduced opacity + a legend
   note) — used by both Executive Summary and `/analysis` (same shared component). Executive Summary
   also shows an "X% of total contribution is actionable" callout from the same split.
+- **Media flag for chart color order (B-016, 2026-12-15)**: `group_rows` in
+  `GET /analysis/{model_id}/summary` also carries `is_media: bool` (from
+  `Group.apply_media_transform`, `false` for baseline/"Other"). The frontend's
+  `chart-colors.ts::groupColorOrder` puts media groups first so they take the first categorical
+  color, then non-seasonal, then seasonal. Non-actionable waterfall segments now render with a
+  diagonal hatch instead of reduced opacity.
 - **Shared insight sentence (Fase 6, A06-R9+A08-R8)**: `frontend/src/lib/insight-text.ts::buildContributionInsight`
   extracts the "{group} explains {pct}% of {yVar}..." sentence previously inline only in Executive
   Summary; `/analysis` now renders the same sentence from its own group data.

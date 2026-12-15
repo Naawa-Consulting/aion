@@ -24,6 +24,7 @@ import { useCanManageUsers, useIsPlatformAdmin } from "@/hooks/useCanEdit";
 import { roleBadgeVariant, roleLabel } from "@/lib/roles";
 import { formatDate } from "@/lib/format";
 import { apiFetch, ApiError } from "@/lib/api";
+import { translateApiError } from "@/lib/error-messages";
 
 type Company = { id: string; name: string; currency_code: string; created_at: string };
 type Member = { user_id: string; email: string | null; company_id: string; role: Role; created_at: string };
@@ -31,14 +32,6 @@ type UserLookup = { user_id: string; email: string };
 
 const ROLE_OPTIONS: Role[] = ["modelador", "visualizador", "admin_compania"];
 const CURRENCY_OPTIONS = ["MXN", "USD", "EUR", "COP", "BRL", "ARS", "CLP", "GBP"];
-
-function errorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiError) {
-    const detail = err.detail?.detail ?? err.detail;
-    return typeof detail === "string" ? detail : err.message || fallback;
-  }
-  return fallback;
-}
 
 export default function AdminPage() {
   const t = useTranslations("admin");
@@ -78,6 +71,7 @@ export default function AdminPage() {
 
 function CompaniesPanel() {
   const t = useTranslations("admin");
+  const tErrors = useTranslations("errors");
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
@@ -90,11 +84,11 @@ function CompaniesPanel() {
       const rows = await apiFetch<Company[]>("/admin/companies", { skipCompanyHeader: true });
       setCompanies(rows);
     } catch (err) {
-      toast.error(errorMessage(err, t("errors.loadCompanies")));
+      toast.error(translateApiError(err, tErrors) || t("errors.loadCompanies"));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     fetchCompanies();
@@ -192,6 +186,7 @@ function CreateCompanyModal({
   onCreated: (company: Company) => void;
 }) {
   const t = useTranslations("admin");
+  const tErrors = useTranslations("errors");
   const [name, setName] = useState("");
   const [currencyCode, setCurrencyCode] = useState("MXN");
   const [adminEmail, setAdminEmail] = useState("");
@@ -228,7 +223,7 @@ function CreateCompanyModal({
       if (err instanceof ApiError && err.status === 404) {
         setError(t("errors.userNotFound"));
       } else {
-        setError(errorMessage(err, t("errors.createCompany")));
+        setError(translateApiError(err, tErrors) || t("errors.createCompany"));
       }
     } finally {
       setSubmitting(false);
@@ -293,6 +288,7 @@ function RenameCompanyModal({
   onRenamed: (company: Company) => void;
 }) {
   const t = useTranslations("admin");
+  const tErrors = useTranslations("errors");
   const [name, setName] = useState("");
   const [currencyCode, setCurrencyCode] = useState("MXN");
   const [submitting, setSubmitting] = useState(false);
@@ -321,7 +317,7 @@ function RenameCompanyModal({
       onRenamed(updated);
       onClose();
     } catch (err) {
-      setError(errorMessage(err, t("errors.renameCompany")));
+      setError(translateApiError(err, tErrors) || t("errors.renameCompany"));
     } finally {
       setSubmitting(false);
     }
@@ -373,6 +369,7 @@ function DeleteCompanyModal({
   onDeleted: (id: string) => void;
 }) {
   const t = useTranslations("admin");
+  const tErrors = useTranslations("errors");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -390,7 +387,7 @@ function DeleteCompanyModal({
       onDeleted(company.id);
       onClose();
     } catch (err) {
-      setError(errorMessage(err, t("errors.deleteCompany")));
+      setError(translateApiError(err, tErrors) || t("errors.deleteCompany"));
     } finally {
       setSubmitting(false);
     }
@@ -416,6 +413,7 @@ function DeleteCompanyModal({
 
 function MembersPanel({ companyId, companyName }: { companyId: string; companyName: string }) {
   const t = useTranslations("admin");
+  const tErrors = useTranslations("errors");
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [addOpen, setAddOpen] = useState(false);
@@ -427,11 +425,11 @@ function MembersPanel({ companyId, companyName }: { companyId: string; companyNa
       const rows = await apiFetch<Member[]>(`/admin/companies/${companyId}/members`);
       setMembers(rows);
     } catch (err) {
-      toast.error(errorMessage(err, t("errors.loadMembers")));
+      toast.error(translateApiError(err, tErrors) || t("errors.loadMembers"));
     } finally {
       setLoading(false);
     }
-  }, [companyId, t]);
+  }, [companyId, t, tErrors]);
 
   useEffect(() => {
     fetchMembers();
@@ -449,7 +447,7 @@ function MembersPanel({ companyId, companyName }: { companyId: string; companyNa
       toast.success(t("members.roleUpdated"));
     } catch (err) {
       setMembers(previous);
-      toast.error(errorMessage(err, t("errors.updateRole")));
+      toast.error(translateApiError(err, tErrors) || t("errors.updateRole"));
     }
   };
 
@@ -553,6 +551,7 @@ function AddMemberModal({
   onAdded: (member: Member) => void;
 }) {
   const t = useTranslations("admin");
+  const tErrors = useTranslations("errors");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("visualizador");
   const [submitting, setSubmitting] = useState(false);
@@ -588,7 +587,7 @@ function AddMemberModal({
       } else if (err instanceof ApiError && err.status === 409) {
         setError(t("errors.memberExists"));
       } else {
-        setError(errorMessage(err, t("errors.addMember")));
+        setError(translateApiError(err, tErrors) || t("errors.addMember"));
       }
     } finally {
       setSubmitting(false);
@@ -645,6 +644,7 @@ function RemoveMemberModal({
   onRemoved: (userId: string) => void;
 }) {
   const t = useTranslations("admin");
+  const tErrors = useTranslations("errors");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -662,7 +662,7 @@ function RemoveMemberModal({
       onRemoved(member.user_id);
       onClose();
     } catch (err) {
-      setError(errorMessage(err, t("errors.removeMember")));
+      setError(translateApiError(err, tErrors) || t("errors.removeMember"));
     } finally {
       setSubmitting(false);
     }

@@ -46,7 +46,7 @@ import { apiFetch, ApiError } from "@/lib/api";
 import { translateApiError } from "@/lib/error-messages";
 import { useCanEdit, useActiveRole } from "@/hooks/useCanEdit";
 import { useGlobalStore } from "@/lib/store";
-import { chartColor } from "@/lib/chart-colors";
+import { chartColor, chartHighlight, chartPolarity } from "@/lib/chart-colors";
 import { formatChartNumber } from "@/lib/chart-format";
 import { EMPTY_VALUE } from "@/lib/format";
 import { downloadBlob } from "@/lib/download";
@@ -205,9 +205,10 @@ export default function ModelingPage() {
     useGlobalStore();
   const { resolvedTheme } = useTheme();
   const isDarkTheme = resolvedTheme === "dark";
-  const mutedColor = isDarkTheme ? "#81858e" : "#6d7178";
-  const lineColor = isDarkTheme ? "#262a2f" : "#e5e6ea";
-  const surfaceColor = isDarkTheme ? "#16181b" : "#ffffff";
+  const mutedColor = isDarkTheme ? "#a0a29a" : "#6e6e68";
+  const lineColor = isDarkTheme ? "#2e3631" : "#e2e2dc";
+  const surfaceColor = isDarkTheme ? "#1c221e" : "#ffffff";
+  const inkColor = isDarkTheme ? "#f2f3ef" : "#1c2b21";
 
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [selectedDataset, setSelectedDataset] = useState<string>("");
@@ -1009,7 +1010,7 @@ export default function ModelingPage() {
             <CardHeader title={t("builder.qualityTitle")} subtitle={t("builder.qualitySubtitle")} />
             {editingModel ? (
               <>
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">{renderQualityStats(editingModel)}</div>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">{renderQualityStats(editingModel)}</div>
                 {editSummary ? renderCoefficientsTable(editSummary) : <Skeleton className="h-48" />}
               </>
             ) : (
@@ -1209,14 +1210,16 @@ export default function ModelingPage() {
                           axisLine={{ stroke: lineColor }}
                           tickFormatter={(value) => formatChartNumber(Number(value), 2)}
                         />
-                        <Tooltip
+                        <Tooltip cursor={{ fill: lineColor, opacity: 0.6 }}
                           formatter={(value: number) => formatChartNumber(value, 3)}
                           contentStyle={{ background: surfaceColor, borderColor: lineColor, fontSize: 12 }}
+                          itemStyle={{ color: inkColor }}
+                          labelStyle={{ color: inkColor }}
                         />
                         <Legend
                           wrapperStyle={{ fontSize: 12, color: mutedColor, cursor: "pointer" }}
                           formatter={(value: string, entry: any) => (
-                            <span style={{ opacity: hiddenComparisonKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
+                            <span style={{ color: mutedColor, opacity: hiddenComparisonKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
                           )}
                           onClick={(entry: any) => toggleComparisonKey(entry.dataKey)}
                         />
@@ -1224,7 +1227,7 @@ export default function ModelingPage() {
                           dataKey="mae"
                           name={t("comparison.metrics.mae")}
                           radius={[6, 6, 0, 0]}
-                          fill={chartColor(1, isDarkTheme)}
+                          fill={chartColor(0, isDarkTheme)}
                           hide={hiddenComparisonKeys.includes("mae")}
                         />
                         <Bar
@@ -1257,13 +1260,15 @@ export default function ModelingPage() {
                         />
                         <ReferenceLine
                           y={0.7}
-                          stroke={chartColor(7, isDarkTheme)}
+                          stroke={mutedColor}
                           strokeDasharray="4 4"
                           label={{ value: t("kpis.quality.good"), fontSize: 10, position: "insideTopRight", fill: mutedColor }}
                         />
-                        <Tooltip
+                        <Tooltip cursor={{ fill: lineColor, opacity: 0.6 }}
                           formatter={(value: number) => formatChartNumber(value, 3)}
                           contentStyle={{ background: surfaceColor, borderColor: lineColor, fontSize: 12 }}
+                          itemStyle={{ color: inkColor }}
+                          labelStyle={{ color: inkColor }}
                         />
                         <Bar dataKey="r2" name="R²" radius={[6, 6, 0, 0]} fill={chartColor(0, isDarkTheme)} />
                       </BarChart>
@@ -1314,14 +1319,16 @@ export default function ModelingPage() {
                       axisLine={{ stroke: lineColor }}
                     />
                     <ReferenceLine y={0} stroke={lineColor} />
-                    <Tooltip
+                    <Tooltip cursor={{ fill: lineColor, opacity: 0.6 }}
                       labelFormatter={(value) => formatTimeLabel(String(value), true)}
                       formatter={(value: number) => [value.toFixed(4), t("diagnostics.seriesResidual")]}
                       contentStyle={{ background: surfaceColor, borderColor: lineColor, fontSize: 12 }}
+                          itemStyle={{ color: inkColor }}
+                          labelStyle={{ color: inkColor }}
                     />
                     <Bar dataKey="residual" name={t("diagnostics.seriesResidual")}>
                       {predictionSeries.map((entry, idx) => (
-                        <Cell key={idx} fill={entry.residual >= 0 ? chartColor(0, isDarkTheme) : chartColor(1, isDarkTheme)} />
+                        <Cell key={idx} fill={entry.residual >= 0 ? chartPolarity(isDarkTheme).positive : chartPolarity(isDarkTheme).negative} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -1345,18 +1352,20 @@ export default function ModelingPage() {
                       labelFormatter={(value) => formatTimeLabel(String(value), true)}
                       formatter={(value: number, name) => [value.toFixed(4), name]}
                       contentStyle={{ background: surfaceColor, borderColor: lineColor, fontSize: 12 }}
+                          itemStyle={{ color: inkColor }}
+                          labelStyle={{ color: inkColor }}
                     />
                     <Legend
                       wrapperStyle={{ fontSize: 12, color: mutedColor, cursor: "pointer" }}
                       formatter={(value: string, entry: any) => (
-                        <span style={{ opacity: hiddenDiagnosticsKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
+                        <span style={{ color: mutedColor, opacity: hiddenDiagnosticsKeys.includes(entry.dataKey) ? 0.4 : 1 }}>{value}</span>
                       )}
                       onClick={(entry: any) => toggleDiagnosticsKey(entry.dataKey)}
                     />
                     <Line
                       type="monotone"
                       dataKey="y_true"
-                      stroke={chartColor(0, isDarkTheme)}
+                      stroke={chartHighlight(isDarkTheme)}
                       dot={false}
                       name={t("diagnostics.seriesActual")}
                       hide={hiddenDiagnosticsKeys.includes("y_true")}
@@ -1364,7 +1373,8 @@ export default function ModelingPage() {
                     <Line
                       type="monotone"
                       dataKey="y_pred"
-                      stroke={chartColor(2, isDarkTheme)}
+                      stroke={chartColor(0, isDarkTheme)}
+                      strokeWidth={2}
                       dot={false}
                       name={t("diagnostics.seriesModel")}
                       hide={hiddenDiagnosticsKeys.includes("y_pred")}
@@ -1405,7 +1415,7 @@ export default function ModelingPage() {
       <PageHeader title={t("title")} subtitle={t("eyebrow")} />
 
       {initializing ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[104px]" />
           ))}
@@ -1450,7 +1460,7 @@ export default function ModelingPage() {
           </FilterBar>
 
           {/* Resumen: siempre visible — la vitrina del hero model. */}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5" aria-busy={modelsLoading} aria-live="polite">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5" aria-busy={modelsLoading} aria-live="polite">
             {modelsLoading ? (
               Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[104px]" />)
             ) : heroModel ? (
@@ -1497,14 +1507,16 @@ export default function ModelingPage() {
                           tickFormatter={(value: string) => (value.length > 18 ? `${value.slice(0, 17)}…` : value)}
                         />
                         <ReferenceLine x={0} stroke={lineColor} />
-                        <Tooltip
+                        <Tooltip cursor={{ fill: lineColor, opacity: 0.6 }}
                           formatter={(value: number) => formatChartNumber(value, 3)}
                           labelFormatter={(value) => String(value)}
                           contentStyle={{ background: surfaceColor, borderColor: lineColor, fontSize: 12 }}
+                          itemStyle={{ color: inkColor }}
+                          labelStyle={{ color: inkColor }}
                         />
                         <Bar dataKey="value" radius={[0, 4, 4, 0]} isAnimationActive animationDuration={400}>
                           {tornadoData.map((entry, idx) => (
-                            <Cell key={idx} fill={entry.value >= 0 ? chartColor(0, isDarkTheme) : chartColor(1, isDarkTheme)} />
+                            <Cell key={idx} fill={entry.value >= 0 ? chartPolarity(isDarkTheme).positive : chartPolarity(isDarkTheme).negative} />
                           ))}
                         </Bar>
                       </BarChart>
@@ -1512,11 +1524,11 @@ export default function ModelingPage() {
                   </div>
                   <div className="flex items-center gap-4 text-2xs text-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: chartColor(0, isDarkTheme) }} aria-hidden />
+                      <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: chartPolarity(isDarkTheme).positive }} aria-hidden />
                       {t("tornado.positive")}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: chartColor(1, isDarkTheme) }} aria-hidden />
+                      <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: chartPolarity(isDarkTheme).negative }} aria-hidden />
                       {t("tornado.negative")}
                     </span>
                   </div>

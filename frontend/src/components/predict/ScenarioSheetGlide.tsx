@@ -15,7 +15,7 @@ import DataEditor, {
 import { useTheme } from "next-themes";
 import { ArrowRightToLine } from "lucide-react";
 
-import { parseNumericInput } from "@/lib/format";
+import { NUMBER_LOCALE, parseNumericInput } from "@/lib/format";
 
 import "@glideapps/glide-data-grid/dist/index.css";
 
@@ -112,7 +112,7 @@ const formatNumericDisplay = (value: string | number): string => {
   const numericValue =
     typeof value === "number" ? value : Number((value ?? "").toString());
   if (Number.isFinite(numericValue)) {
-    return numericValue.toLocaleString(undefined, {
+    return numericValue.toLocaleString(NUMBER_LOCALE, {
       maximumFractionDigits: 2,
     });
   }

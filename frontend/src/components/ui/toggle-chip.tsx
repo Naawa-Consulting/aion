@@ -17,9 +17,9 @@ export function ToggleChip({ active, onClick, children, className }: ToggleChipP
       className={clsx(
         // Single `transition` — see button.tsx: two transition-property utilities
         // cancelled each other out and the color never animated.
-        "rounded-full border px-2.5 py-1 text-2xs transition duration-150 active:scale-95",
+        "border px-2.5 py-1 text-xs transition duration-150",
         active
-          ? "border-transparent bg-accent-bg text-accent"
+          ? "border-accent bg-accent text-white dark:text-plane"
           : "border-border-control text-muted hover:bg-surface-2",
         className
       )}

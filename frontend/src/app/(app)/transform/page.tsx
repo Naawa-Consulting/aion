@@ -37,7 +37,9 @@ import { useKeyboardShortcut } from "@/hooks/useKeyboardShortcut";
 import { apiFetch, ApiError } from "@/lib/api";
 import { translateApiError } from "@/lib/error-messages";
 import { useCanEdit } from "@/hooks/useCanEdit";
-import { chartColor } from "@/lib/chart-colors";
+import { chartChrome, chartColor, chartContext } from "@/lib/chart-colors";
+import { formatChartNumber } from "@/lib/chart-format";
+import { formatNumber } from "@/lib/format";
 import { InvestmentChannels } from "@/components/transform/investment-channels";
 import { ConversionSettingsCard } from "@/components/transform/conversion-settings";
 
@@ -1137,9 +1139,9 @@ export default function TransformPage() {
                   {previewData.stats && (
                     <div className="text-xs text-muted flex flex-wrap gap-4 tabular-nums">
                       {previewData.stats.mean_original != null && (
-                        <span>{t("builder.statMeanOriginal", { value: previewData.stats.mean_original.toFixed(2) })}</span>
+                        <span>{t("builder.statMeanOriginal", { value: formatNumber(previewData.stats.mean_original, 2) })}</span>
                       )}
-                      <span>{t("builder.statMeanTransformed", { value: previewData.stats.mean_transformed?.toFixed(2) ?? "—" })}</span>
+                      <span>{t("builder.statMeanTransformed", { value: formatNumber(previewData.stats.mean_transformed, 2) })}</span>
                       {previewData.stats.correlation_dependent_before != null || previewData.stats.correlation_dependent_after != null ? (
                         <>
                           <span>{t("builder.statCorrDependentBefore", { value: previewData.stats.correlation_dependent_before?.toFixed(2) ?? "—" })}</span>
@@ -1160,7 +1162,7 @@ export default function TransformPage() {
           </div>
         </Card>
 
-        <div className="grid gap-6 xl:grid-cols-[320px,1fr]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[320px,1fr]">
           <Card className="space-y-4">
             <CardHeader as="h2" title={t("variablesCard.title")} subtitle={t("variablesCard.subtitle")} />
           <Input
@@ -1906,17 +1908,25 @@ function PreviewChart({
     <div className="w-full">
       <ResponsiveContainer width="100%" height={240}>
         <ComposedChart accessibilityLayer data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={20} />
-          <YAxis yAxisId="left" tick={{ fontSize: 10 }} hide={!hasOriginal} />
-          <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke={chartChrome(isDark).line} />
+          <XAxis dataKey="time" tick={{ fontSize: 10, fill: chartChrome(isDark).muted }} minTickGap={20} />
+          <YAxis yAxisId="left" tick={{ fontSize: 10, fill: chartChrome(isDark).muted }} tickFormatter={formatPreviewTick} hide={!hasOriginal} />
+          <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10, fill: chartChrome(isDark).muted }} tickFormatter={formatPreviewTick} />
           {hasDependent && <YAxis yAxisId="dependent" hide />}
-          <RechartsTooltip />
-          <Legend />
+          <RechartsTooltip
+            formatter={(value: number) => formatChartNumber(value, value !== 0 && Math.abs(value) < 10 ? 3 : 0)}
+            itemStyle={{ color: chartChrome(isDark).ink }}
+            labelStyle={{ color: chartChrome(isDark).ink }}
+            contentStyle={{ background: chartChrome(isDark).surface, borderColor: chartChrome(isDark).line, fontSize: 12 }}
+          />
+          <Legend
+            wrapperStyle={{ fontSize: 12 }}
+            formatter={(value: string) => <span style={{ color: chartChrome(isDark).muted }}>{value}</span>}
+          />
           {hasOriginal && (
-            <Bar yAxisId="left" dataKey="original" name={originalLabel} fill={chartColor(0, isDark)} opacity={0.6} />
+            <Bar yAxisId="left" dataKey="original" name={originalLabel} fill={chartContext(isDark)} />
           )}
-          <Line yAxisId="right" type="monotone" dataKey="transformed" name={transformedLabel} stroke={chartColor(1, isDark)} dot={false} strokeWidth={2} />
+          <Line yAxisId="right" type="monotone" dataKey="transformed" name={transformedLabel} stroke={chartColor(0, isDark)} dot={false} strokeWidth={2} />
           {hasDependent && (
             <Line
               yAxisId="dependent"
@@ -1932,6 +1942,11 @@ function PreviewChart({
       </ResponsiveContainer>
     </div>
   );
+}
+
+// Escalas muy distintas (unidades crudas vs. salida de Hill en [0,1]): decimales solo cuando el valor es chico.
+function formatPreviewTick(value: number) {
+  return formatChartNumber(value, Math.abs(value) < 10 && value !== 0 ? 2 : 0);
 }
 
 function InfoTooltip({ label, content }: { label: string; content: string }) {

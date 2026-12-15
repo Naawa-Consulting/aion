@@ -31,7 +31,7 @@ export function CardHeader({
 }) {
   return (
     <div className="mb-4">
-      <Heading className="text-lg font-semibold tracking-tight text-ink">{title}</Heading>
+      <Heading className="text-xl font-semibold text-ink">{title}</Heading>
       {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
     </div>
   );

@@ -23,6 +23,16 @@ function safeParseJSON(raw: string): any {
   }
 }
 
+/** FastAPI wraps every HTTPException's `detail=` payload in an extra `{"detail": ...}`
+ * envelope on the wire. `api_error()` (backend/app/errors.py) sets `detail` to
+ * `{code, message, ...extra}`, so the parsed response body is `{"detail": {code, message,
+ * ...extra}}` — unwrap that one level so callers see the `{code, message, ...extra}` shape
+ * directly, matching what api_error() actually produced. */
+function unwrapDetail(parsed: any): any {
+  if (parsed && typeof parsed === "object" && "detail" in parsed) return parsed.detail;
+  return parsed;
+}
+
 function extractCode(detail: any): string | undefined {
   return detail && typeof detail.code === "string" ? detail.code : undefined;
 }
@@ -31,7 +41,6 @@ function extractMessage(detail: any): string | undefined {
   if (!detail) return undefined;
   if (typeof detail === "string") return detail;
   if (typeof detail.message === "string") return detail.message;
-  if (typeof detail.detail === "string") return detail.detail;
   if (typeof detail.error === "string") return detail.error;
   return undefined;
 }
@@ -68,7 +77,7 @@ export async function apiFetch<T = unknown>(path: string, options: ApiFetchOptio
 
   if (!res.ok) {
     const raw = await res.text();
-    const detail = safeParseJSON(raw);
+    const detail = unwrapDetail(safeParseJSON(raw));
     throw new ApiError(res.status, detail, extractMessage(detail), extractCode(detail));
   }
   if (options.responseType === "blob") {

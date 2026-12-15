@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
 import { ArrowRightToLine } from "lucide-react";
 
 import { Table, TableHeader, TableRow, Th, TableCell } from "@/components/ui/table";
 import type { MultipliersMap, AbsoluteValuesMap } from "@/components/predict/ScenarioSheetGlide";
-import { parseNumericInput } from "@/lib/format";
+import { formatNumber, parseNumericInput } from "@/lib/format";
+import { NumberInput } from "@/components/ui/number-input";
 
 type ScenarioVariable = {
   name: string;
@@ -80,7 +81,6 @@ function toRaw(variable: ScenarioVariable, display: number, editMode: "units" | 
   return display;
 }
 
-const cellKey = (variableName: string, period: string) => `${variableName} ${period}`;
 
 // Accessible, real-DOM equivalent of ScenarioSheetGlide's <canvas> grid — rendered below the
 // `lg` breakpoint (see predict/page.tsx): a canvas grid is invisible to screen readers and
@@ -100,10 +100,6 @@ export default function ScenarioSheetTable({
   fillRightLabel = "Fill right",
   onInvalidInput,
 }: ScenarioSheetTableProps) {
-  // Uncommitted per-cell text while typing — keeps a "0.5" mid-edit from being reformatted back
-  // to "0.5" -> parsed -> re-rendered every keystroke, which would fight the caret position.
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-
   // Writes one or more periods for a single variable in ONE `onMultipliersChange` call.
   // `commitCell`/`fillRight` must never call this in a per-period loop — each call replaces
   // the caller's state wholesale (see predict/page.tsx::handleGridMultipliersChange), so N
@@ -132,13 +128,8 @@ export default function ScenarioSheetTable({
 
   const commitCell = useCallback(
     (variable: ScenarioVariable, period: string, rawInput: string) => {
-      const key = cellKey(variable.name, period);
-      setDrafts((prev) => {
-        if (!(key in prev)) return prev;
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
+      // El texto en edición vive en cada <NumberInput> (con separador de miles); aquí solo se
+      // interpreta al salir de la celda.
       if (rawInput.trim() === "") return;
       // Strips thousands separators/currency symbols (e.g. "$5,000.00") so pasting a
       // formatted value into the cell doesn't silently fail — see lib/format.ts.
@@ -187,29 +178,25 @@ export default function ScenarioSheetTable({
               <TableCell className="whitespace-nowrap text-muted">{variable.group || "Other"}</TableCell>
               <TableCell className="whitespace-nowrap font-medium">{variable.displayName ?? variable.name}</TableCell>
               {periods.map((period) => {
-                const key = cellKey(variable.name, period);
-                const draft = drafts[key];
                 const display = toDisplay(variable, rawValue(variable, period, multipliers, absoluteValues), editMode);
                 rowTotal += display;
                 return (
                   <TableCell key={period} className="p-1">
-                    <input
-                      type="number"
-                      inputMode="decimal"
+                    <NumberInput
                       aria-label={`${variable.name} — ${period}`}
-                      value={draft ?? String(Math.round(display * 100) / 100)}
-                      onChange={(event) => setDrafts((prev) => ({ ...prev, [key]: event.target.value }))}
+                      value={Math.round(display * 100) / 100}
+                      allowNegative
                       onBlur={(event) => commitCell(variable, period, event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter") event.currentTarget.blur();
                       }}
-                      className="h-control-sm w-24 rounded-md border border-border-control bg-transparent px-2 text-right text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="!h-control-sm !w-28 bg-transparent !px-2 text-right tabular-nums"
                     />
                   </TableCell>
                 );
               })}
               <TableCell className="whitespace-nowrap text-right text-sm font-medium tabular-nums">
-                {Math.round(rowTotal * 100) / 100}
+                {formatNumber(rowTotal, 2)}
               </TableCell>
               <TableCell className="whitespace-nowrap text-right">
                 <button
@@ -238,12 +225,12 @@ export default function ScenarioSheetTable({
               );
               return (
                 <TableCell key={period} className="whitespace-nowrap text-right text-sm tabular-nums">
-                  {Math.round(periodTotal * 100) / 100}
+                  {formatNumber(periodTotal, 2)}
                 </TableCell>
               );
             })}
             <TableCell className="whitespace-nowrap text-right text-sm tabular-nums">
-              {Math.round(
+              {formatNumber(
                 variables.reduce(
                   (sum, variable) =>
                     sum +
@@ -252,8 +239,9 @@ export default function ScenarioSheetTable({
                       0
                     ),
                   0
-                ) * 100
-              ) / 100}
+                ),
+                2
+              )}
             </TableCell>
             <TableCell />
           </TableRow>

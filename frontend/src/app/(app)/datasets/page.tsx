@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Progress } from "@/components/ui/progress";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
@@ -1053,14 +1054,12 @@ export default function DatasetsPage() {
                       <option value="custom">{t("sample.custom")}</option>
                     </Select>
                     {sampleMode === "custom" && (
-                      <Input
+                      <NumberInput
                         aria-label={t("sample.custom")}
-                        type="number"
-                        min={sampleMin}
-                        max={totalRows}
-                        className={`w-24 ${sampleInvalid ? "!border-bad" : ""}`}
+                        className={`w-28 ${sampleInvalid ? "!border-bad" : ""}`}
                         value={customSample}
-                        onChange={(event) => setCustomSample(Number(event.target.value) || 0)}
+                        onValueChange={(next) => setCustomSample(next ?? 0)}
+                        maxDecimals={0}
                       />
                     )}
                     <Button

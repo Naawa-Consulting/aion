@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Badge } from "@/components/ui/badge";
 import { ToggleChip } from "@/components/ui/toggle-chip";
@@ -290,11 +291,10 @@ export default function PlannerView({
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-2 text-sm text-ink">
           {objective === "min_spend" ? t("budgetCapLabel") : t("budgetLabel")}
-          <Input
-            type="number"
-            min={0}
-            value={budget || ""}
-            onChange={(event) => setBudget(Number(event.target.value) || 0)}
+          <NumberInput
+            value={budget || null}
+            onValueChange={(next) => setBudget(Math.max(0, next ?? 0))}
+            maxDecimals={0}
           />
         </label>
         {objective === "max_roi" && (
@@ -311,11 +311,10 @@ export default function PlannerView({
         {objective === "min_spend" && (
           <label className="flex flex-col gap-2 text-sm text-ink">
             {t("targetRevenueLabel")}
-            <Input
-              type="number"
-              min={0}
-              value={targetRevenue || ""}
-              onChange={(event) => setTargetRevenue(Number(event.target.value) || 0)}
+            <NumberInput
+              value={targetRevenue || null}
+              onValueChange={(next) => setTargetRevenue(Math.max(0, next ?? 0))}
+              maxDecimals={0}
             />
           </label>
         )}

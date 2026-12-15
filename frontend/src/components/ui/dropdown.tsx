@@ -49,7 +49,7 @@ export function Dropdown({ trigger, children, align = "right", triggerAriaLabel 
         {open && (
           <motion.div
             className={clsx(
-              "absolute mt-2 min-w-[200px] rounded-xl border border-line bg-surface p-2 shadow-[var(--shadow-soft)] z-50",
+              "absolute mt-2 min-w-[200px] border border-line-2 bg-surface p-1 z-50",
               align === "right" ? "right-0" : "left-0"
             )}
             onClick={() => setOpen(false)}

@@ -6,6 +6,18 @@ fases 7.2 en adelante: tokens, primitivas y cada página se implementan contra e
 Dirección elegida: **C — "Panel"**, de tres candidatas renderizadas con datos reales
 (A "Instrumento" analítico denso, B "Informe" editorial, C "Panel" híbrido).
 
+> **Actualización 2026-12-10 — capa de marca naawa (B-014).** La tesis (§1), el espaciado (§4) y las
+> reglas de gráfica (§6) siguen vigentes. Lo que cambió: **color** (§2) → paleta naawa (Verde Marca
+> `#455F51` como acento, tinta `#1C2B21`, fondo `#FBFBF9`, línea `#E2E2DC`, lima `#A3B56A`, terracota
+> `#8F5334` para negativos; en oscuro el acento pasa a lima); **tipografía** (§3) → League Spartan para
+> UI/etiquetas/cifras y Source Serif 4 para párrafos (`<p>` en serif por defecto), `sm`/`base` suben a
+> 14/15px; **radios** (§5) → todo en 0 (incluido `rounded-full`, salvo spinners) y sin sombras.
+> Navegación: riel Verde Marca de 72px colapsado (240px expandido) y, bajo `md`, barra verde con menú
+> desplegable; footer oscuro con el endoso «un producto de naawa». Títulos de pantalla descriptivos.
+> Los valores vigentes viven en `frontend/src/app/globals.css` y `tailwind.config.ts`; referencia
+> visual en el canvas «Aion — rediseño con brandbook naawa»
+> (https://claude.ai/artifact/KsBsAiikWr8QBeLbgonAGj).
+
 ---
 
 ## 1. Tesis

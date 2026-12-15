@@ -1,3 +1,4 @@
+import os
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -23,6 +24,23 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 config.set_main_option("sqlalchemy.url", settings.database_url or "sqlite:///./data/app.db")
+
+# B-001 — candado contra migrar producción desde una máquina de desarrollo. El 2026-08-05 un
+# `alembic upgrade head` corrido en local contra la base compartida dejó a Render en crash-loop.
+# Render define RENDER=true en sus contenedores (ahí sí debe migrar, lo hace el Dockerfile al
+# arrancar); en cualquier otro lado hay que pedirlo explícitamente con AION_ALLOW_PROD_MIGRATION=1.
+PROD_SUPABASE_PROJECT_REF = "fcdunubymbkszuizklxn"
+if (
+    PROD_SUPABASE_PROJECT_REF in (settings.database_url or "")
+    and not os.environ.get("RENDER")
+    and os.environ.get("AION_ALLOW_PROD_MIGRATION") != "1"
+):
+    sys.exit(
+        "Abortado: AION_DATABASE_URL apunta a la base de PRODUCCIÓN "
+        f"(proyecto Supabase {PROD_SUPABASE_PROJECT_REF}). En local usa el proyecto de desarrollo. "
+        "Si de verdad quieres migrar producción desde aquí, vuelve a correr con "
+        "AION_ALLOW_PROD_MIGRATION=1."
+    )
 
 target_metadata = SQLModel.metadata
 

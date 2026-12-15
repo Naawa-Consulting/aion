@@ -80,7 +80,7 @@ export function Tabs({ items, active, onChange, className }: TabsProps) {
                 onClick={() => onChange(item.id)}
                 className={clsx(
                   "-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition duration-150",
-                  selected ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"
+                  selected ? "border-accent font-semibold text-accent" : "border-transparent text-muted hover:text-ink"
                 )}
               >
                 {item.label}

@@ -6,6 +6,8 @@ en el tiempo y construir escenarios de forecasting.
 
 ## Estado actual
 
+_Última actualización: 2026-12-10_
+
 Resumen por módulo (detalle técnico completo — endpoints y contratos — en `docs/README.md`):
 
 1. **Datasets** — funcional. Carga, versionado, checksum anti-duplicados, muestra de trabajo
@@ -23,15 +25,17 @@ Resumen por módulo (detalle técnico completo — endpoints y contratos — en 
    serie de tiempo inversión vs. ingreso, curva de saturación en $). Waterfall distingue grupos
    accionables de estacionalidad/tendencia; comparación lado a lado de 2 modelos (contribución/ROI).
 5. **Predict** — funcional (MVP). Escenarios time-phased, comparación, import/export CSV/XLSX.
-   Modo Planner (toggle junto a la grilla): optimizador de presupuesto (steady-state, un solo
-   objetivo v1 — maximizar retorno dado un presupuesto) + KPIs de ROI/ROAS sobre el escenario
-   proyectado.
+   Modo Planner (toggle junto a la grilla): optimizador de presupuesto (steady-state, 3 objetivos —
+   maximizar ingreso, maximizar ROI, minimizar gasto para un ingreso objetivo — con tope por máximo
+   histórico del canal) conectado en ambos sentidos con la grilla, + KPIs de ROI/ROAS sobre el
+   escenario proyectado. Undo/redo, aviso de cambios sin guardar, escenarios duplicables y hasta 3
+   destacados por modelo.
 6. **Resumen Ejecutivo** (`/executive-summary`) — vista de nivel superior para decisiones rápidas:
    KPIs agregados (contribución, fit del modelo, ROI/ROAS) reusando lo ya calculado en Analysis,
    tabla de hasta 3 escenarios destacados (marcados en Predict), nota de no-causalidad, y export a
    Excel bilingüe (ES/EN) con hoja "cómo leer esto".
 7. **Configuración** (paleta de color, usuarios) — usuarios ya cubierto por auth multi-company
-   (ver abajo); paleta de color pendiente.
+   (ver abajo); paleta de color en backlog (B-010).
 8. **Perfil** (password) — cubierto por Supabase Auth (`/reset-password`).
 
 **Auth + multi-company** — desplegado y en uso: login con Supabase Auth, compañías con membresía
@@ -39,9 +43,15 @@ por usuario (rol `modelador`/`visualizador`/`admin_compania`), aislamiento de da
 los 5 módulos + Resumen Ejecutivo + Admin. `platform_admin` (allowlist de email) puede crear
 compañías nuevas sin ver los datos de ninguna.
 
-Decisiones recientes y pendientes abiertos: ver `BITACORA.md`.
+Historial y decisiones: ver `BITACORA.md`. Lo que falta por hacer: ver `BACKLOG.md`.
 
 ## UI
+
+Rediseño con marca naawa (2026-12-10, B-014 — canvas «Aion — rediseño con brandbook naawa»): logo
+propio de aion (cinco barras + wordmark en League Spartan), paleta naawa con Verde Marca como acento,
+esquinas rectas sin sombras, Source Serif 4 para texto de lectura, riel de navegación verde de 72px
+(expandible) y menú desplegable en móvil, acceso en una columna y footer con «un producto de naawa».
+Revisado pantalla por pantalla con datos reales; pendiente decidir el estilo de gráficas del canvas (B-016).
 
 Rediseño visual completo (Fase 7, cerrada 2026-08-12 — 11 sub-fases, detalle en `BITACORA.md` bajo
 "Rediseño UI/UX"): shell con `Sidebar` colapsable (pipeline numerado 1-5 + Resumen
@@ -100,12 +110,13 @@ Requiere `frontend/.env.local` con `NEXT_PUBLIC_API_URL=http://localhost:8000`.
 
 ## Documentación del proyecto
 
-Este proyecto usa 4 documentos base para dar continuidad entre sesiones de trabajo (reglas
+Este proyecto usa 5 documentos base para dar continuidad entre sesiones de trabajo (reglas
 completas de uso en `CLAUDE.md`):
 
 - **`README.md`** (este archivo) — qué es el proyecto y estado actual.
 - **`INDEX.md`** — mapa de carpetas y archivos clave.
-- **`BITACORA.md`** — historial de decisiones, pendientes y archivos generados (más reciente
-  arriba).
+- **`BITACORA.md`** — historial de trabajo, decisiones y archivos generados (más reciente
+  arriba): el pasado.
+- **`BACKLOG.md`** — necesidades, ideas, peticiones y bugs pendientes, con IDs `B-NNN`: el futuro.
 - **`CLAUDE.md`** — arquitectura técnica y reglas operativas para trabajar con Claude Code en
   este repo.
