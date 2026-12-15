@@ -162,7 +162,7 @@
       "subtitle": "Participación de cada grupo sobre {yVar}",
       "empty": "Sin datos de contribución todavía.",
       "baselineHint": "Baseline: estacionalidad y tendencia — no es un canal en el que se pueda invertir.",
-      "nonActionableHint": "Las barras más transparentes son estacionalidad/tendencia — no son accionables por un planeador.",
+      "nonActionableHint": "Las barras con rayas son estacionalidad/tendencia — no son accionables por un planeador.",
       "actionableShare": "{percent} de la contribución total ({value}) es accionable; el resto es estacionalidad o tendencia.",
       "tooltipValue": "Contribución",
       "tooltipPercent": "% del total",
@@ -468,7 +468,7 @@
       "tooltipPercent": "% del total",
       "tooltipDelta": "Aporte al total",
       "baselineHint": "Baseline: estacionalidad y tendencia — no es un canal en el que se pueda invertir.",
-      "nonActionableHint": "Las barras más transparentes son estacionalidad/tendencia — no son accionables por un planeador."
+      "nonActionableHint": "Las barras con rayas son estacionalidad/tendencia — no son accionables por un planeador."
     },
     "table": {
       "includeBaseline": "Incluir baseline",

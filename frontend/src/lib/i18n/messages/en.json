@@ -162,7 +162,7 @@
       "subtitle": "Each group's share of {yVar}",
       "empty": "No contribution data yet.",
       "baselineHint": "Baseline: seasonality and trend — not a channel you can invest in.",
-      "nonActionableHint": "The more transparent bars are seasonality/trend — not actionable by a planner.",
+      "nonActionableHint": "The striped bars are seasonality/trend — not actionable by a planner.",
       "actionableShare": "{percent} of total contribution ({value}) is actionable; the rest is seasonality or trend.",
       "tooltipValue": "Contribution",
       "tooltipPercent": "% of total",
@@ -468,7 +468,7 @@
       "tooltipPercent": "% of total",
       "tooltipDelta": "Step contribution",
       "baselineHint": "Baseline: seasonality and trend — not a channel you can invest in.",
-      "nonActionableHint": "The more transparent bars are seasonality/trend — not actionable by a planner."
+      "nonActionableHint": "The striped bars are seasonality/trend — not actionable by a planner."
     },
     "table": {
       "includeBaseline": "Include baseline",
