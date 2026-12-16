@@ -75,7 +75,13 @@
     "UNPARSEABLE_TIME_VALUES": "Algunos valores de la columna de tiempo no se pudieron interpretar.",
     "SCENARIO_LIMIT_REACHED": "Se alcanzó el número máximo de escenarios por modelo.",
     "CSV_PARSE_ERROR": "No se pudo leer el archivo CSV.",
-    "CSV_MISSING_COLUMNS": "Faltan columnas requeridas en el archivo CSV."
+    "CSV_MISSING_COLUMNS": "Faltan columnas requeridas en el archivo CSV.",
+    "SCENARIO_HORIZON_TOO_LONG": "El horizonte no puede superar {max} periodos (unos 5 años).",
+    "SCENARIO_NAME_INVALID": "El nombre del escenario debe tener entre 1 y {max} caracteres.",
+    "NEGATIVE_MEDIA_VALUE": "La inversión en medios no puede ser negativa ({variable}, {period}).",
+    "INVALID_ADJUSTMENT_VALUE": "Hay un valor no numérico en el escenario ({variable}, {period}).",
+    "CSV_INVALID_ROWS": "El CSV tiene {count} fila(s) con errores (filas {rows}). No se importó nada.",
+    "FEATURED_LIMIT_REACHED": "Ya hay {limit} escenarios destacados para este modelo."
   },
   "nav": {
     "datasets": "Datasets",
@@ -655,8 +661,8 @@
       "startDate": "Fecha de inicio",
       "frequency": "Frecuencia",
       "frequencyFloorHint": "El dataset es {freq} — no se puede planear más fino que eso.",
-      "frequencyConverted": "Horizonte y valores convertidos a {horizon} periodos ({freq}) — los valores se sumaron en el tiempo.",
-      "frequencyConvertedEstimate": "Horizonte y valores convertidos a {horizon} periodos ({freq}) — al pasar a una frecuencia más fina, los valores se repartieron en partes iguales (estimación).",
+      "frequencyConverted": "Horizonte y valores convertidos a {horizon} periodos ({freq}): la inversión en medios se sumó en el tiempo y las demás variables se promediaron.",
+      "frequencyConvertedEstimate": "Horizonte y valores convertidos a {horizon} periodos ({freq}): al pasar a una frecuencia más fina, la inversión en medios se repartió en partes iguales y las demás variables conservan su nivel (estimación).",
       "scenarioName": "Nombre del escenario",
       "scenarioNamePlaceholder": "Nombre del escenario",
       "preview": "Previsualizar escenario",
@@ -664,7 +670,8 @@
       "save": "Guardar escenario",
       "saveChanges": "Guardar cambios",
       "saving": "Guardando...",
-      "limitReached": "Se alcanzó el máximo de {limit} escenarios guardados. Elimina uno para guardar uno nuevo."
+      "limitReached": "Se alcanzó el máximo de {limit} escenarios guardados. Elimina uno para guardar uno nuevo.",
+      "horizonMax": "Máximo {max}"
     },
     "builder": {
       "title": "Constructor de escenarios",
@@ -684,7 +691,7 @@
       "empty": "Selecciona un modelo para cargar las variables.",
       "colGroup": "Grupo",
       "colVariable": "Variable",
-      "invalidInput": "{count} celda(s) no se pudieron pegar: el valor no es un número",
+      "invalidInput": "Se rechazaron {count} celda(s): el valor no es un número, o es negativo en una variable de medios",
       "investmentModeUnits": "Unidades",
       "investmentModeDollars": "$",
       "totalColumn": "Total",
@@ -707,7 +714,9 @@
       "colBase": "Escenario base",
       "colScenario": "Escenario",
       "empty": "Previsualiza el escenario para ver las proyecciones.",
-      "loading": "Cargando proyecciones..."
+      "loading": "Cargando proyecciones...",
+      "seriesActual": "Real",
+      "projectionStart": "Proyección"
     },
     "scenarios": {
       "title": "Escenarios guardados",

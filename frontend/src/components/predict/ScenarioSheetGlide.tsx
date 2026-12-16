@@ -101,6 +101,9 @@ export type ScenarioSheetGlideProps = {
   // number, with the count of discarded cells — lets the caller surface a toast instead of
   // the previous silent no-op (the cell just reverts to its prior value either way).
   onInvalidInput?: (count: number) => void;
+  // B-008: false for spend/media variables — a negative value is rejected like a non-number
+  // (reported through onInvalidInput), matching the backend's NEGATIVE_MEDIA_VALUE check.
+  allowNegative?: boolean;
 };
 
 const DEFAULT_ROWS = 20;
@@ -177,6 +180,7 @@ const ScenarioSheetGlide: React.FC<ScenarioSheetGlideProps> = ({
   totalRowLabel = "Total",
   fillRightLabel = "Fill selected row right",
   onInvalidInput,
+  allowNegative = true,
 }) => {
   const { resolvedTheme } = useTheme();
   const gridTheme = resolvedTheme === "dark" ? DARK_GRID_THEME : LIGHT_GRID_THEME;
@@ -399,7 +403,7 @@ const ScenarioSheetGlide: React.FC<ScenarioSheetGlideProps> = ({
       const raw =
         newValue.kind === GridCellKind.Number ? newValue.data : newValue.data;
       const parsedDisplay = parseNumericInput(raw as string | number);
-      if (!Number.isFinite(parsedDisplay)) {
+      if (!Number.isFinite(parsedDisplay) || (!allowNegative && parsedDisplay < 0)) {
         onInvalidInput?.(1);
         return;
       }
@@ -414,7 +418,7 @@ const ScenarioSheetGlide: React.FC<ScenarioSheetGlideProps> = ({
       });
       applyAbsoluteChanges([{ row: cell[1], col: cell[0], rawValue: parsedRaw }]);
     },
-    [applyAbsoluteChanges, onInvalidInput, isProtectedCell, variables, editMode]
+    [applyAbsoluteChanges, onInvalidInput, isProtectedCell, variables, editMode, allowNegative]
   );
 
   const beginEdit = useCallback(
@@ -586,7 +590,7 @@ const ScenarioSheetGlide: React.FC<ScenarioSheetGlideProps> = ({
           // Strips thousands separators/currency symbols (e.g. "$5,000.00") so a paste from
           // Excel doesn't silently fail — see lib/format.ts::parseNumericInput.
           const parsedDisplay = parseNumericInput(valueToUse);
-          if (Number.isFinite(parsedDisplay)) {
+          if (Number.isFinite(parsedDisplay) && (allowNegative || parsedDisplay >= 0)) {
             const parsedRaw = toRaw(variable, parsedDisplay, editMode);
             rowsCopy[r][c] = parsedRaw;
             updates.push({ row: r, col: c, rawValue: parsedRaw });
@@ -600,7 +604,7 @@ const ScenarioSheetGlide: React.FC<ScenarioSheetGlideProps> = ({
       applyAbsoluteChanges(updates);
       if (rejectedCount > 0) onInvalidInput?.(rejectedCount);
     },
-    [activeEdit, applyAbsoluteChanges, getSelectionBounds, gridData, onInvalidInput, totalColumns, TOTAL_COL, variables, editMode]
+    [activeEdit, applyAbsoluteChanges, getSelectionBounds, gridData, onInvalidInput, totalColumns, TOTAL_COL, variables, editMode, allowNegative]
   );
 
   const fillSelectedRowRight = useCallback(() => {

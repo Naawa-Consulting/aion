@@ -75,7 +75,13 @@
     "UNPARSEABLE_TIME_VALUES": "Some values in the time column couldn't be parsed.",
     "SCENARIO_LIMIT_REACHED": "Reached the maximum number of scenarios per model.",
     "CSV_PARSE_ERROR": "The CSV file couldn't be read.",
-    "CSV_MISSING_COLUMNS": "The CSV file is missing required columns."
+    "CSV_MISSING_COLUMNS": "The CSV file is missing required columns.",
+    "SCENARIO_HORIZON_TOO_LONG": "The horizon can't exceed {max} periods (about 5 years).",
+    "SCENARIO_NAME_INVALID": "The scenario name must be 1 to {max} characters long.",
+    "NEGATIVE_MEDIA_VALUE": "Media spend can't be negative ({variable}, {period}).",
+    "INVALID_ADJUSTMENT_VALUE": "The scenario has a non-numeric value ({variable}, {period}).",
+    "CSV_INVALID_ROWS": "The CSV has {count} invalid row(s) (rows {rows}). Nothing was imported.",
+    "FEATURED_LIMIT_REACHED": "This model already has {limit} featured scenarios."
   },
   "nav": {
     "datasets": "Datasets",
@@ -655,8 +661,8 @@
       "startDate": "Start date",
       "frequency": "Frequency",
       "frequencyFloorHint": "The dataset is {freq} — you can't plan finer than that.",
-      "frequencyConverted": "Horizon and values converted to {horizon} periods ({freq}) — values were summed across time.",
-      "frequencyConvertedEstimate": "Horizon and values converted to {horizon} periods ({freq}) — moving to a finer frequency split each value evenly (an estimate).",
+      "frequencyConverted": "Horizon and values converted to {horizon} periods ({freq}): media spend was summed over time and other variables were averaged.",
+      "frequencyConvertedEstimate": "Horizon and values converted to {horizon} periods ({freq}): going finer, media spend was split evenly and other variables keep their level (estimate).",
       "scenarioName": "Scenario name",
       "scenarioNamePlaceholder": "Scenario name",
       "preview": "Preview scenario",
@@ -664,7 +670,8 @@
       "save": "Save scenario",
       "saveChanges": "Save changes",
       "saving": "Saving...",
-      "limitReached": "Maximum of {limit} saved scenarios reached. Delete one to save a new scenario."
+      "limitReached": "Maximum of {limit} saved scenarios reached. Delete one to save a new scenario.",
+      "horizonMax": "Max {max}"
     },
     "builder": {
       "title": "Scenario builder",
@@ -684,7 +691,7 @@
       "empty": "Select a model to load variables.",
       "colGroup": "Group",
       "colVariable": "Variable",
-      "invalidInput": "{count} cell(s) couldn't be pasted: the value isn't a number",
+      "invalidInput": "{count} cell(s) rejected: the value isn't a number, or is negative on a media variable",
       "investmentModeUnits": "Units",
       "investmentModeDollars": "$",
       "totalColumn": "Total",
@@ -707,7 +714,9 @@
       "colBase": "Base Scenario",
       "colScenario": "Scenario",
       "empty": "Preview the scenario to see projections.",
-      "loading": "Loading projections..."
+      "loading": "Loading projections...",
+      "seriesActual": "Actual",
+      "projectionStart": "Projection"
     },
     "scenarios": {
       "title": "Saved scenarios",

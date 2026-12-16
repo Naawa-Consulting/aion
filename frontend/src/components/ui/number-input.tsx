@@ -58,6 +58,10 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const innerRef = useRef<HTMLInputElement | null>(null);
     const [text, setText] = useState(() => formatValue(value, maxDecimals));
     const focused = useRef(false);
+    // Se incrementa al salir del campo: fuerza a volver a leer `value`. Si el padre rechazó lo que
+    // se escribió (p. ej. un negativo en una celda de medios), el campo vuelve al último valor
+    // aceptado en vez de seguir mostrando el texto rechazado.
+    const [blurTick, setBlurTick] = useState(0);
     // Posición del cursor medida en "caracteres significativos" (dígitos, punto, signo): las comas
     // que se insertan o quitan al reagrupar no cuentan, así el cursor no salta al teclear en medio.
     const pendingCaret = useRef<number | null>(null);
@@ -66,7 +70,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     // precarga desde la hoja). Durante la edición manda el texto local.
     useEffect(() => {
       if (!focused.current) setText(formatValue(value, maxDecimals));
-    }, [value, maxDecimals]);
+    }, [value, maxDecimals, blurTick]);
 
     useLayoutEffect(() => {
       const el = innerRef.current;
@@ -110,6 +114,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           // Normaliza lo que quedó a medias ("1,234." → "1,234").
           setText(formatValue(parseGrouped(text), maxDecimals));
           onBlur?.(event);
+          setBlurTick((tick) => tick + 1);
         }}
       />
     );

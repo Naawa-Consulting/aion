@@ -487,6 +487,13 @@ class ScenarioEconomics(BaseModel):
     economics_configured: bool
 
 
+class ScenarioHistoryPoint(BaseModel):
+    """B-007: observed dependent variable for a period before the projection starts."""
+
+    period: str
+    actual: float
+
+
 class ScenarioSummary(BaseModel):
     periods: list[str]
     total: float
@@ -499,6 +506,12 @@ class ScenarioSummary(BaseModel):
     """Fase 5/P2: {variable_name: {period_label: raw_unit_baseline}} — the same seasonal/flat
     mean `_compute_plan` actually simulates multiplier-mode adjustments against, so the grid can
     stop guessing with a flat all-time mean."""
+    history: Optional[list[ScenarioHistoryPoint]] = None
+    engine_version: Optional[int] = None
+    """B-022: version of `_compute_plan` that produced a cached summary (`Scenario.results_json`);
+    an older/missing one is recomputed on read instead of served."""
+    """B-007: last observed periods of the dependent variable before `start_date`, in the
+    scenario's frequency (summed when coarser than the dataset), for the chart's context line."""
 
 
 class ScenarioOut(BaseModel):

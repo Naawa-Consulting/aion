@@ -12,6 +12,7 @@ import {
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
   Legend,
+  ReferenceLine,
 } from "recharts";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -43,7 +44,7 @@ import { translateApiError } from "@/lib/error-messages";
 import { useCanEdit } from "@/hooks/useCanEdit";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useKeyboardShortcut } from "@/hooks/useKeyboardShortcut";
-import { chartColor, chartHighlight, useStableCategoricalColor } from "@/lib/chart-colors";
+import { chartColor, chartContext, chartHighlight, useStableCategoricalColor } from "@/lib/chart-colors";
 import { formatChartNumber, formatChartPercent, formatCurrency } from "@/lib/chart-format";
 import { EMPTY_VALUE, NUMBER_LOCALE } from "@/lib/format";
 import { downloadBlob } from "@/lib/download";
@@ -72,6 +73,7 @@ type VariableRow = {
   group_name?: string | null;
   subgroup_name?: string | null;
   dollar_rate?: number | null;
+  is_additive?: boolean;
 };
 
 type PeriodValue = {
@@ -81,6 +83,7 @@ type PeriodValue = {
 
 type ContributionSlice = { id?: string | null; name?: string | null; value: number };
 type ScenarioSeriesPoint = { period: string; y_pred: number };
+type ScenarioHistoryPoint = { period: string; actual: number };
 
 type ScenarioChannelEconomics = {
   channel_id: string;
@@ -111,6 +114,7 @@ type ScenarioSummary = {
   series: ScenarioSeriesPoint[];
   economics?: ScenarioEconomics | null;
   variable_baselines?: Record<string, Record<string, number>> | null;
+  history?: ScenarioHistoryPoint[] | null;
 };
 
 type Scenario = {
@@ -133,6 +137,9 @@ const DEFAULT_MULTIPLIER = 1;
 const SCENARIO_LIMIT = 5;
 const FEATURED_LIMIT = 3;
 const DESKTOP_QUERY = "(min-width: 1024px)";
+// B-008: same caps as the backend's MAX_HORIZON_BY_FREQ (~5 years at every frequency).
+const MAX_HORIZON: Record<"day" | "week" | "month", number> = { day: 1830, week: 260, month: 60 };
+const SCENARIO_NAME_MAX_LENGTH = 120;
 
 // P1: Dataset.frequency ("daily"|"weekly"|"monthly") uses different literals than Scenario.freq
 // ("day"|"week"|"month") — map + rank so it can act as a default/floor for scenario granularity.
@@ -298,6 +305,7 @@ export default function PredictPage() {
 
   const [horizon, setHorizon] = useState(12);
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [autoPreviewPending, setAutoPreviewPending] = useState(false);
   const [freq, setFreq] = useState<"day" | "week" | "month">("month");
 
   const [preview, setPreview] = useState<ScenarioSummary | null>(null);
@@ -358,6 +366,8 @@ export default function PredictPage() {
         // flat mean (inside the grid components) until a preview has actually run.
         baselineByPeriod: preview?.variable_baselines?.[variable.name],
         dollarRate: variable.dollar_rate,
+        // B-022: spend adds up over time; other variables are levels (see retimeAdjustments).
+        additive: variable.is_additive ?? variable.dollar_rate != null,
         group: variable.group_name ?? "Other",
       })),
     [variables, preview]
@@ -556,7 +566,16 @@ export default function PredictPage() {
         });
         setVariables(data.variables || []);
         setYVarLabel(data.model?.y_var_display_name || null);
-        fetchPreview();
+        // A fresh scenario starts right after the last observed period (not "today"), so the
+        // projection continues the «Real» line without a hidden gap. The preview waits for that
+        // new start date to be in state (effect below) instead of running with the old one.
+        const nextStart: string | null = data.model?.next_period_start ?? null;
+        if (nextStart) {
+          setStartDate(nextStart);
+          setAutoPreviewPending(true);
+        } else {
+          fetchPreview();
+        }
       } catch (err) {
         setVariables([]);
         setYVarLabel(null);
@@ -566,6 +585,12 @@ export default function PredictPage() {
     },
     [fetchPreview, t, tErrors]
   );
+
+  useEffect(() => {
+    if (!autoPreviewPending) return;
+    setAutoPreviewPending(false);
+    fetchPreview();
+  }, [autoPreviewPending, fetchPreview]);
 
   const fetchScenarios = useCallback(
     async (modelId: string) => {
@@ -746,7 +771,7 @@ export default function PredictPage() {
     try {
       const payload = {
         model_id: selectedModel,
-        name: scenarioName || "Scenario",
+        name: scenarioName.trim() || "Scenario",
         horizon,
         start_date: startDate,
         freq,
@@ -1101,7 +1126,7 @@ export default function PredictPage() {
     return [...kpiItems, ...economicsKpiItems].filter((item) => !primaryKeys.has(item.key));
   }, [kpiItems, economicsKpiItems, primaryKpiItems]);
 
-  const chartData = useMemo(() => {
+  const projectedRows = useMemo(() => {
     const map = new Map<string, { hero?: number | null; scenario?: number | null }>();
     scenarioSeries.forEach((point) => {
       const entry = map.get(point.period) || {};
@@ -1125,15 +1150,51 @@ export default function PredictPage() {
         scenario,
         deltaBase: hasBand ? Math.min(hero as number, scenario as number) : null,
         deltaHeight: hasBand ? Math.abs((scenario as number) - (hero as number)) : null,
+        actual: null as number | null,
+        // What the Escenario/Base lines draw: the projection itself, plus (on the last history
+        // row only) the last observed value, so both lines start from the end of «Real».
+        scenarioLine: scenario,
+        heroLine: hero,
       };
     });
   }, [scenarioSeries, heroSeries, displayPeriods]);
-  const hasChartData = chartData.some((row) => row.hero !== null || row.scenario !== null);
+  const hasChartData = projectedRows.some((row) => row.hero !== null || row.scenario !== null);
+  // B-007: observed history (dependent variable) prepended as context before the projection.
+  const historyRows = useMemo(() => {
+    const projectedSet = new Set(projectedRows.map((row) => row.period));
+    return (preview?.history ?? [])
+      .filter((point) => !projectedSet.has(point.period))
+      .map((point) => ({
+        period: point.period,
+        hero: null as number | null,
+        scenario: null as number | null,
+        deltaBase: null as number | null,
+        deltaHeight: null as number | null,
+        actual: point.actual as number | null,
+      }));
+  }, [preview, projectedRows]);
+  const chartData = useMemo(() => {
+    const history = historyRows.map((row, index) => {
+      const bridge = projectedRows.length > 0 && index === historyRows.length - 1;
+      return { ...row, scenarioLine: bridge ? row.actual : null, heroLine: bridge ? row.actual : null };
+    });
+    return [...history, ...projectedRows];
+  }, [historyRows, projectedRows]);
+  // The divider sits on the last observed period: that's where the Escenario/Base lines branch off
+  // «Real» (they bridge from it), so the marker and the junction coincide.
+  const projectionStartPeriod =
+    historyRows.length && projectedRows.length ? historyRows[historyRows.length - 1].period : null;
 
   const renderTimeseriesTooltip = useCallback(
     ({ active, payload, label }: any) => {
       if (!active || !payload?.length) return null;
-      const visible = payload.filter((item: any) => item.dataKey === "hero" || item.dataKey === "scenario");
+      // Lines draw `scenarioLine`/`heroLine` (which bridge from the last real point); the tooltip
+      // reads the underlying `scenario`/`hero`, so that bridge point shows only «Real».
+      const sourceKey: Record<string, string> = { actual: "actual", scenarioLine: "scenario", heroLine: "hero" };
+      const visible = payload
+        .filter((item: any) => sourceKey[item.dataKey])
+        .map((item: any) => ({ ...item, value: item.payload?.[sourceKey[item.dataKey]] }))
+        .filter((item: any) => item.value !== null && item.value !== undefined);
       if (!visible.length) return null;
       return (
         <div className="rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-[var(--shadow-soft)]">
@@ -1201,7 +1262,7 @@ export default function PredictPage() {
     tErrors,
   ]);
   const handleExportTimeseries = useCallback(async () => {
-    if (!selectedModel || !chartData.length) {
+    if (!selectedModel || !projectedRows.length) {
       toast.error(t("toasts.previewBeforeExport"));
       return;
     }
@@ -1231,7 +1292,7 @@ export default function PredictPage() {
     }
   }, [
     selectedModel,
-    chartData.length,
+    projectedRows.length,
     horizon,
     startDate,
     freq,
@@ -1353,9 +1414,13 @@ export default function PredictPage() {
                       id="predict-horizon"
                       type="number"
                       min={1}
+                      max={MAX_HORIZON[freq]}
                       value={horizon}
-                      onChange={(e) => setHorizon(Math.max(1, Number(e.target.value) || 1))}
+                      onChange={(e) => setHorizon(clampHorizon(Number(e.target.value) || 1, freq))}
                     />
+                    <p className="text-2xs text-muted">
+                      {t("params.horizonMax", { max: MAX_HORIZON[freq].toLocaleString(NUMBER_LOCALE) })}
+                    </p>
                   </div>
                   <div className="w-44 space-y-2">
                     <Eyebrow htmlFor="predict-start-date">{t("params.startDate")}</Eyebrow>
@@ -1395,6 +1460,7 @@ export default function PredictPage() {
                       type="text"
                       placeholder={t("params.scenarioNamePlaceholder")}
                       value={scenarioName}
+                      maxLength={SCENARIO_NAME_MAX_LENGTH}
                       onChange={(e) => setScenarioName(e.target.value)}
                     />
                   </div>
@@ -1491,6 +1557,7 @@ export default function PredictPage() {
                         {isDesktop && !forceAccessibleTable ? (
                           <ScenarioSheetGlide
                             variables={mediaGridVariables}
+                            allowNegative={false}
                             periods={editablePeriods}
                             multipliers={multipliersByVariable}
                             absoluteValues={absoluteValuesByVariable}
@@ -1506,6 +1573,7 @@ export default function PredictPage() {
                         ) : (
                           <ScenarioSheetTable
                             variables={mediaGridVariables}
+                            allowNegative={false}
                             periods={editablePeriods}
                             multipliers={multipliersByVariable}
                             absoluteValues={absoluteValuesByVariable}
@@ -1610,17 +1678,37 @@ export default function PredictPage() {
                           />
                           <Line
                             type="monotone"
-                            dataKey="scenario"
+                            dataKey="scenarioLine"
                             name={t("totals.seriesScenario")}
                             stroke={chartColor(0, isDarkTheme)}
                             strokeWidth={2}
                             dot={false}
                             connectNulls
                           />
+                          {/* B-007: real observado antes de la proyección, en gris de contexto. */}
+                          {historyRows.length > 0 && (
+                            <Line
+                              type="monotone"
+                              dataKey="actual"
+                              name={t("totals.seriesActual")}
+                              stroke={chartContext(isDarkTheme)}
+                              strokeWidth={2}
+                              dot={false}
+                              isAnimationActive={false}
+                            />
+                          )}
+                          {projectionStartPeriod && (
+                            <ReferenceLine
+                              x={projectionStartPeriod}
+                              stroke={mutedColor}
+                              strokeDasharray="2 4"
+                              label={{ value: t("totals.projectionStart"), position: "insideTopLeft", fill: mutedColor, fontSize: 11 }}
+                            />
+                          )}
                           {/* Base encima del escenario: si coinciden, la punteada sigue visible sobre el verde. */}
                           <Line
                             type="monotone"
-                            dataKey="hero"
+                            dataKey="heroLine"
                             name={t("totals.seriesBase")}
                             stroke={chartHighlight(isDarkTheme)}
                             strokeDasharray="4 3"
@@ -1646,7 +1734,7 @@ export default function PredictPage() {
                         variant="ghost"
                         size="sm"
                         onClick={handleExportTimeseries}
-                        disabled={!chartData.length || totalsExporting}
+                        disabled={!projectedRows.length || totalsExporting}
                       >
                         {totalsExporting ? t("totals.exporting") : t("totals.export")}
                       </Button>
@@ -1661,7 +1749,7 @@ export default function PredictPage() {
                           </TableRow>
                         </TableHeader>
                         <tbody>
-                          {chartData.map((row) => (
+                          {projectedRows.map((row) => (
                             <TableRow key={row.period} className="hover:bg-surface-2">
                               <TableCell>{row.period}</TableCell>
                               <TableCell className="text-right tabular-nums">
@@ -1702,6 +1790,7 @@ export default function PredictPage() {
                               <Input
                                 autoFocus
                                 value={renameValue}
+                                maxLength={SCENARIO_NAME_MAX_LENGTH}
                                 onChange={(event) => setRenameValue(event.target.value)}
                                 onBlur={() => handleRenameBlur(scenario)}
                                 onKeyDown={(event) => handleRenameKeyDown(event, scenario)}
@@ -1872,7 +1961,11 @@ const FREQ_DAY_LENGTH: Record<"day" | "week" | "month", number> = {
 function convertHorizon(horizon: number, fromFreq: "day" | "week" | "month", toFreq: "day" | "week" | "month"): number {
   if (fromFreq === toFreq) return horizon;
   const days = horizon * FREQ_DAY_LENGTH[fromFreq];
-  return Math.max(1, Math.round(days / FREQ_DAY_LENGTH[toFreq]));
+  return clampHorizon(Math.round(days / FREQ_DAY_LENGTH[toFreq]), toFreq);
+}
+
+function clampHorizon(value: number, freq: "day" | "week" | "month"): number {
+  return Math.min(MAX_HORIZON[freq], Math.max(1, Math.round(value)));
 }
 
 // Re-grids a raw-unit series of length `oldN` onto `newN` periods, preserving the total exactly
@@ -1904,8 +1997,12 @@ function regridSeries(values: number[], newN: number): number[] {
 // means something relative to a period's own seasonal baseline, and that baseline is tied to the
 // OLD frequency's calendar bucketing, not the new one, so preserving multipliers across a
 // frequency change would silently change what they mean.
+//
+// B-022: only additive (spend-like) variables are summed/split. Level variables (dummies, prices,
+// temperatures) are time-averaged instead — a month at price 10 is 4.33 weeks at price 10, not
+// weeks at 2.3 — via the same overlap math rescaled by newN/oldN.
 function retimeAdjustments(
-  variables: { name: string; baselineMean: number; baselineByPeriod?: Record<string, number> }[],
+  variables: { name: string; baselineMean: number; baselineByPeriod?: Record<string, number>; additive?: boolean }[],
   oldPeriods: string[],
   adjustments: Record<string, Record<string, PeriodValue>>,
   newPeriods: string[]
@@ -1921,7 +2018,9 @@ function retimeAdjustments(
       if (!entry) return baseline;
       return entry.mode === "value" ? entry.value : baseline * entry.value;
     });
-    const newRaw = regridSeries(oldRaw, newPeriods.length);
+    const summed = regridSeries(oldRaw, newPeriods.length);
+    const levelScale = oldRaw.length ? newPeriods.length / oldRaw.length : 1;
+    const newRaw = variable.additive === false ? summed.map((value) => value * levelScale) : summed;
     newPeriods.forEach((period, idx) => {
       next[period][variable.name] = { mode: "value", value: Number((newRaw[idx] ?? 0).toFixed(2)) };
     });

@@ -574,7 +574,58 @@ which is the *original* 7-phase redesign's Fase 4; see BITACORA "Rediseño UI/UX
   `applyAbsoluteChanges(updates[])`, was reused rather than re-derived).
 - **Duplicate scenario (Fase 5, A10-R5)**: `POST /predict/scenarios/{id}/duplicate` copies the definition (adjustments + cached summary) under a new id and a `"{name} - copy"`/`"{name} - copy (2)"` unique name (`_generate_unique_scenario_name`, same collision-suffix pattern as `routers/models.py::_generate_unique_name`), subject to the same 5-per-model cap as a manual save. The copy never inherits `is_featured` — it always starts `false`.
 - **Featured scenarios (Fase 5, P6/D4)**: `Scenario.is_featured: bool`, settable via `PATCH /predict/scenarios/{id}` with `{ is_featured: bool }` (mixable with a normal name/adjustments update in the same call). Capped at 3 featured per model (`_ensure_featured_capacity`, independent of and on top of the 5-scenario total cap) — a 4th attempt 400s with `{code: "FEATURED_LIMIT_REACHED", limit: 3}`. Exists specifically so `visualizador` (who never opens Predict) can see a curated set from Resumen Ejecutivo — not consumed there yet (Fase 6 item).
-- Time series + exports: `GET /predict/scenarios/{id}/timeseries` provides per-period `{ y_pred, by_group, by_subgroup }`. Import a CSV plan via `POST /predict/scenarios/{id}/import` (columns: period, variable, mode, value) and export CSV/XLSX with `GET /predict/scenarios/{id}/export?format=csv|xlsx`.
+- Time series + exports: `GET /predict/scenarios/{id}/timeseries` provides per-period `{ y_pred, by_group, by_subgroup }`. Import a CSV plan via `POST /predict/scenarios/{id}/import` (columns: period, variable, mode, value; strict since B-008 — see below) and export CSV/XLSX with `GET /predict/scenarios/{id}/export?format=csv|xlsx`.
+- **Observed history in the projection (B-007, 2026-12-15)**: `ScenarioSummary.history` (optional, so old
+  cached `results_json` still parses) is `[{period, actual}]` — the model's dependent variable as observed,
+  for the last N periods strictly before `start_date`, labelled in the scenario's own `freq`
+  (`_actual_history` in `routers/predict.py`). N = `clamp(horizon, 12, cap)` with cap 24 months / 52 weeks /
+  90 days. When the scenario is coarser than the dataset (weekly data, monthly scenario) values are **summed**
+  into the bucket and a trailing bucket with fewer observations than the modal count is dropped (a half-observed
+  month). Predict draws it as a gray "Real"/"Actual" context line before the projection, with a dashed
+  `ReferenceLine` on the last observed period (where the projection lines branch off «Real»); the projected table and Excel export stay projection-only.
+  Same units as the projection since B-022 (below).
+- **Simulation grain when the scenario is coarser than the dataset (B-022, 2026-12-15)**: the model is fit
+  on one row per dataset period, so `_compute_plan` simulates at `Dataset.frequency`
+  (`_simulation_grid`: every dataset-frequency period starting inside a scenario period) and sums back
+  into the scenario period — y_pred, group/subgroup slices and scenario economics. Adjustments stay keyed by
+  scenario period: a `value` on an **additive** variable (media: stored transform params or an
+  `InvestmentChannel.proxy_variable`) is that period's total, split evenly over its fine periods; on any
+  other variable it's a level applied to each; a `multiplier` scales each fine period's own (seasonal)
+  baseline. `variable_baselines` are then per scenario period: sum of fine baselines for additive variables,
+  mean otherwise; the assumptions export (`_scenario_matrix`) reuses them. Calendar buckets use the fine
+  frequency. Same-frequency scenarios are numerically unchanged. Before this, a monthly scenario on a weekly
+  model was simulated as one week per month (~1/4.3 of the real level). The variables endpoint
+  (`POST /predict/{model_id}/simulate` → `variables[]`) now also returns `is_additive`, which the grid's
+  frequency conversion uses: additive variables are summed/split, levels are time-averaged/repeated.
+- **Default start date (2026-12-15)**: `POST /predict/{model_id}/simulate` → `model` also returns
+  `last_observed_date` (latest date in the model's data, `time_variable`) and `next_period_start` (one step
+  after it at `Dataset.frequency`, a day if unknown; both `null` without a time variable). Predict sets a fresh
+  scenario's `start_date` to `next_period_start` when a model loads (instead of today) and only then runs the
+  first preview, so the projection continues right where the observed series ends. A loaded saved scenario
+  keeps its own `start_date`. The chart draws Escenario/Base from `scenarioLine`/`heroLine`, which repeat the
+  last observed value on the last history row, so both lines start from the end of «Real».
+- **Cached summaries are versioned**: `ScenarioSummary.engine_version` (`PLAN_ENGINE_VERSION`, now 2) is stored
+  in `Scenario.results_json`; `_load_summary` treats a missing/older version as no cache, so
+  `_scenario_out_from_record` recomputes and re-saves it on the next read (also restores `history`, which old
+  caches lack). Bump the constant whenever `_compute_plan`'s numbers change for the same inputs.
+- **Validation (B-008, 2026-12-15)** — all `400` via `api_error`, translated in the `errors` i18n namespace:
+  - `SCENARIO_HORIZON_TOO_LONG {max, freq}`: `horizon` above `MAX_HORIZON_BY_FREQ` (`day` 1830, `week` 260,
+    `month` 60 — ~5 years). Checked inside `_compute_plan` and `_scenario_matrix`, so it covers preview,
+    create, update, timeseries and both exports. The frontend clamps the horizon input to the same caps
+    (`MAX_HORIZON` in `predict/page.tsx`, also applied to frequency conversion) and shows "Máximo N".
+  - `NEGATIVE_MEDIA_VALUE {variable, period}`: a negative value/multiplier on a media variable (one with
+    stored transform params or an `InvestmentChannel.proxy_variable`). Control variables may still be
+    negative. `INVALID_ADJUSTMENT_VALUE {variable, period}`: any non-finite value. The media grid sections
+    (`ScenarioSheetGlide`/`ScenarioSheetTable` with `allowNegative={false}`) reject negatives client-side too,
+    reported through the same `onInvalidInput` toast as non-numbers.
+  - `SCENARIO_NAME_INVALID {max}`: name empty after trimming or longer than 120 chars (create and PATCH;
+    the stored name is trimmed). Inputs carry `maxLength=120`.
+  - `CSV_INVALID_ROWS {count, rows, details}` on `POST /predict/scenarios/{id}/import`: any row with a missing
+    period/variable, a variable not in the model, a period outside the scenario's horizon, a mode other than
+    `multiplier`/`value` (blank = `multiplier`), or a non-numeric value fails the whole import — nothing is
+    applied. `rows` is the first 10 offending CSV line numbers (header = line 1) joined by commas; `details`
+    is up to 50 `{row, reason, value?}`. Previously these rows were silently skipped. (No UI calls this
+    endpoint today.)
 - **Calendar-aware defaults (Fase 3, narrowed to opt-in in Fase 8/T6)**: every unadjusted future period
   defaults from `_calendar_bucketed_means`: the historical mean of that variable **at the same calendar
   position** — month-of-year for `freq=month`, ISO week for `freq=week`, `(month, day)` for `freq=day` — falling

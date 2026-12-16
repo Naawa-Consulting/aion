@@ -32,6 +32,9 @@ export type ScenarioSheetTableProps = {
   // Called when a typed value was discarded for not being a valid number, so the caller can
   // surface a toast instead of the previous silent no-op.
   onInvalidInput?: (count: number) => void;
+  // B-008: false for spend/media variables — a negative value is rejected like a non-number
+  // (reported through onInvalidInput), matching the backend's NEGATIVE_MEDIA_VALUE check.
+  allowNegative?: boolean;
 };
 
 const cloneMultipliers = (source: MultipliersMap) => {
@@ -99,6 +102,7 @@ export default function ScenarioSheetTable({
   totalRowLabel = "Total",
   fillRightLabel = "Fill right",
   onInvalidInput,
+  allowNegative = true,
 }: ScenarioSheetTableProps) {
   // Writes one or more periods for a single variable in ONE `onMultipliersChange` call.
   // `commitCell`/`fillRight` must never call this in a per-period loop — each call replaces
@@ -134,13 +138,13 @@ export default function ScenarioSheetTable({
       // Strips thousands separators/currency symbols (e.g. "$5,000.00") so pasting a
       // formatted value into the cell doesn't silently fail — see lib/format.ts.
       const parsedDisplay = parseNumericInput(rawInput);
-      if (!Number.isFinite(parsedDisplay)) {
+      if (!Number.isFinite(parsedDisplay) || (!allowNegative && parsedDisplay < 0)) {
         onInvalidInput?.(1);
         return;
       }
       writeRawBatch(variable, [{ period, rawValue: toRaw(variable, parsedDisplay, editMode) }]);
     },
-    [editMode, onInvalidInput, writeRawBatch]
+    [editMode, onInvalidInput, writeRawBatch, allowNegative]
   );
 
   const fillRight = useCallback(
