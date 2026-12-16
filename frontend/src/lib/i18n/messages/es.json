@@ -459,13 +459,14 @@
     "detail": {
       "show": "Ver detalle técnico",
       "hide": "Ocultar detalle técnico",
-      "subtitle": "Tabla completa, series de tiempo, economía y curvas de saturación"
+      "subtitle": "Tabla completa, series de tiempo, economía, curvas de saturación y arrastre"
     },
     "tabs": {
       "table": "Tabla",
       "timeseries": "Series de tiempo",
       "economics": "Economía",
-      "saturation": "Saturación"
+      "saturation": "Saturación",
+      "carryover": "Arrastre"
     },
     "waterfall": {
       "yAxisLabel": "Contribución",
@@ -565,6 +566,20 @@
       "worst": "{name} es el de menor retorno (ROI {roi}).",
       "worstWithSat": "{name} es el de menor retorno (ROI {roi}, {sat} de saturación).",
       "cta": "Probar en Predicción →"
+    },
+    "carryover": {
+      "title": "Arrastre de la inversión",
+      "subtitle": "Cómo se reparte en el tiempo el efecto de lo invertido en un periodo, por canal — en {unit, select, day {días} week {semanas} month {meses} other {periodos}} desde la inversión",
+      "xAxisLabel": "{unit, select, day {Días} week {Semanas} month {Meses} other {Periodos}} desde la inversión",
+      "tooltipPeriod": "{period, plural, =0 {{unit, select, day {Día} week {Semana} month {Mes} other {Periodo}} de la inversión} other {{unit, select, day {Día} week {Semana} month {Mes} other {Periodo}} #}}",
+      "share": "Parte del efecto",
+      "cumulative": "Acumulado",
+      "decayCaption": "Decay {decay}",
+      "allSamePeriod": "Todo el efecto ocurre en {unit, select, day {el mismo día} week {la misma semana} month {el mismo mes} other {el mismo periodo}} de la inversión.",
+      "allAfterLag": "Todo el efecto llega {lag} {unit, select, day {días} week {semanas} month {meses} other {periodos}} después de invertir.",
+      "startsAfter": "El efecto empieza {lag} {unit, select, day {días} week {semanas} month {meses} other {periodos}} después de invertir.",
+      "halfAndMost": "La mitad del efecto llega para {unit, select, day {el día} week {la semana} month {el mes} other {el periodo}} {half}; el 95%, para {unit, select, day {el día} week {la semana} month {el mes} other {el periodo}} {most}.",
+      "footnote": "0 es el periodo en que se invierte. Barras oscuras: la primera mitad del efecto. Se mide antes de la saturación (curva Hill), que depende del nivel de inversión."
     }
   },
   "planner": {

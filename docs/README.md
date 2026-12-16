@@ -524,6 +524,18 @@ which is the *original* 7-phase redesign's Fase 4; see BITACORA "Rediseño UI/UX
   color assignment, and anything past the 8 categorical slots is summed into one real "Otros"
   series instead of several distinct series silently sharing one overflow color.
 
+- **Carryover tab (B-004, 2026-12-15)**: an «Arrastre»/«Carryover» tab next to «Saturación» in `/analysis`,
+  one small bar chart per media coefficient that has a fitted `decay` (from `GET /models/{id}/summary`'s
+  `coefficients[].decay`/`lag` — no new endpoint). Pure frontend math mirroring
+  `services/media_transform.py` (lag → geometric adstock normalized by `1 - decay`): the share of one period's
+  investment effect landing `i` periods later is `(1 - decay) * decay^(i - lag)` for `i >= lag`, 0 before; the
+  shares add up to 1. X axis = periods since the investment (0 = the same one), in the dataset's frequency unit
+  (`Dataset.frequency`, «periodos» if unknown); every card shares one axis length (longest 95% reach, 8–30
+  periods). Bars up to the 50% point use `chartHighlight`, the rest `chartContext`. Captions: when the effect
+  starts (lag), the 50% and 95% periods, or "all in the same period" for `decay = 0`. It's pre-saturation —
+  the Hill response depends on spend level, which the Saturation tab covers. The attribution donut that
+  shared this backlog item was dropped (the waterfall already tells that story).
+
 ## Module 5
 
 - Scenario builder is now a time-phased planner: choose horizon, start date, and frequency, then edit a grid of periods × variables (either multipliers or absolute overrides). Saved scenarios (max 5 per model, enforced by `_ensure_scenario_capacity` in `routers/predict.py`) surface as cards with quick metrics and load/delete actions; comparisons and projected totals update in real time with toasts + micro loading states.

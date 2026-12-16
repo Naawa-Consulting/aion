@@ -459,13 +459,14 @@
     "detail": {
       "show": "View technical detail",
       "hide": "Hide technical detail",
-      "subtitle": "Full table, time series, economics, and saturation curves"
+      "subtitle": "Full table, time series, economics, saturation curves, and carryover"
     },
     "tabs": {
       "table": "Table",
       "timeseries": "Time series",
       "economics": "Economics",
-      "saturation": "Saturation"
+      "saturation": "Saturation",
+      "carryover": "Carryover"
     },
     "waterfall": {
       "yAxisLabel": "Contribution",
@@ -565,6 +566,20 @@
       "worst": "{name} has the lowest return (ROI {roi}).",
       "worstWithSat": "{name} has the lowest return (ROI {roi}, {sat} saturated).",
       "cta": "Try it in Predict →"
+    },
+    "carryover": {
+      "title": "Investment carryover",
+      "subtitle": "How the effect of one period's investment spreads over time, by channel — in {unit, select, day {days} week {weeks} month {months} other {periods}} since the investment",
+      "xAxisLabel": "{unit, select, day {Days} week {Weeks} month {Months} other {Periods}} since investment",
+      "tooltipPeriod": "{period, plural, =0 {Investment {unit, select, day {day} week {week} month {month} other {period}}} other {{unit, select, day {Day} week {Week} month {Month} other {Period}} #}}",
+      "share": "Share of effect",
+      "cumulative": "Cumulative",
+      "decayCaption": "Decay {decay}",
+      "allSamePeriod": "All of the effect lands in the investment {unit, select, day {day} week {week} month {month} other {period}}.",
+      "allAfterLag": "All of the effect lands {lag} {unit, select, day {days} week {weeks} month {months} other {periods}} after investing.",
+      "startsAfter": "The effect starts {lag} {unit, select, day {days} week {weeks} month {months} other {periods}} after investing.",
+      "halfAndMost": "Half of the effect has landed by {unit, select, day {day} week {week} month {month} other {period}} {half}; 95% by {most}.",
+      "footnote": "0 is the period of the investment. Dark bars: the first half of the effect. Measured before saturation (Hill curve), which depends on the spend level."
     }
   },
   "planner": {

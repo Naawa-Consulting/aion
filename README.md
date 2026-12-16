@@ -22,7 +22,8 @@ Resumen por módulo (detalle técnico completo — endpoints y contratos — en 
    apiladas por periodo, export a Excel. Capa económica: catálogo de canales de inversión
    (por-dataset, configurado en `/transform`) + tasa de conversión/valor promedio por modelo
    (`/modeling`) alimentan una vista de Economía/ROI en `/analysis` (cards, tabla por canal,
-   serie de tiempo inversión vs. ingreso, curva de saturación en $). Waterfall distingue grupos
+   serie de tiempo inversión vs. ingreso, curva de saturación en $) y curva de arrastre (adstock) por
+   canal. Waterfall distingue grupos
    accionables de estacionalidad/tendencia; comparación lado a lado de 2 modelos (contribución/ROI).
 5. **Predict** — funcional (MVP). Escenarios time-phased, comparación, import/export CSV/XLSX.
    Modo Planner (toggle junto a la grilla): optimizador de presupuesto (steady-state, 3 objetivos —

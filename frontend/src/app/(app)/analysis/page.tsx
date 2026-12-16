@@ -9,6 +9,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Legend,
   Line,
   LineChart,
@@ -53,6 +54,7 @@ import {
   MAX_CATEGORICAL_SERIES,
   chartChrome,
   chartContext,
+  chartHighlight,
   groupColorOrder,
 } from "@/lib/chart-colors";
 import { formatChartNumber, formatChartPercent, formatCurrency } from "@/lib/chart-format";
@@ -63,7 +65,12 @@ import { useGlobalStore } from "@/lib/store";
 import { useActiveCurrency } from "@/hooks/useActiveCompany";
 import { useActiveRole } from "@/hooks/useCanEdit";
 
-type Dataset = { id: string; display_name: string; columns: { name: string; dtype: string }[] };
+type Dataset = {
+  id: string;
+  display_name: string;
+  columns: { name: string; dtype: string }[];
+  frequency?: "daily" | "weekly" | "monthly" | null;
+};
 type ModelRole = "hero" | "challenger1" | "challenger2";
 type Model = {
   id: string;
@@ -139,6 +146,8 @@ type ModelCoefficient = {
   hill_k?: number | null;
   hill_s?: number | null;
   raw_mean?: number | null;
+  decay?: number | null;
+  lag?: number | null;
 };
 
 // Saturación de un canal en su punto de operación: la curva Hill evaluada en el promedio histórico
@@ -1113,6 +1122,17 @@ function AnalysisPageContent() {
   }, [filteredTableRows, sortColumn, sortDirection]);
 
   const hasMediaCoefficients = modelCoefficients.some((c) => c.is_media);
+  // B-004: carryover needs the fitted adstock decay; every card shares one x-axis length so channels
+  // compare at a glance.
+  const carryoverCoefficients = useMemo(
+    () => modelCoefficients.filter((c) => c.is_media && c.decay != null),
+    [modelCoefficients]
+  );
+  const carryoverPeriods = useMemo(
+    () => Math.min(CARRYOVER_MAX_PERIODS, Math.max(CARRYOVER_MIN_PERIODS, ...carryoverCoefficients.map((c) => carryoverReach(c) + 1))),
+    [carryoverCoefficients]
+  );
+  const periodUnit = FREQUENCY_UNIT[datasets.find((d) => d.id === selectedDataset)?.frequency ?? ""] ?? "other";
   const hasEconomicsChannels = Boolean(economics && economics.channels.length > 0);
 
   // A09-R1/A06-R7 (Fase 8): R² + quality badge, with MAE/RMSE expressed as % of the historical
@@ -1610,10 +1630,39 @@ function AnalysisPageContent() {
     });
   }
 
+  if (carryoverCoefficients.length) {
+    tabItems.push({
+      id: "carryover",
+      label: t("tabs.carryover"),
+      content: (
+        <Card className="space-y-4">
+          <CardHeader title={t("carryover.title")} subtitle={t("carryover.subtitle", { unit: periodUnit })} />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {carryoverCoefficients.map((c) => (
+              <CarryoverChart
+                key={c.name}
+                coef={c}
+                periods={carryoverPeriods}
+                isDark={isDarkTheme}
+                xAxisLabel={t("carryover.xAxisLabel", { unit: periodUnit })}
+                tooltipLabel={(period) => t("carryover.tooltipPeriod", { unit: periodUnit, period })}
+                shareLabel={t("carryover.share")}
+                cumulativeLabel={t("carryover.cumulative")}
+                decayCaption={t("carryover.decayCaption", { decay: (c.decay ?? 0).toFixed(2) })}
+                captions={carryoverCaptions(c, (key, values) => t(`carryover.${key}`, { unit: periodUnit, ...values }))}
+              />
+            ))}
+          </div>
+          <p className="text-2xs text-muted">{t("carryover.footnote")}</p>
+        </Card>
+      ),
+    });
+  }
+
   useEffect(() => {
     if (!tabItems.some((item) => item.id === activeTab)) setActiveTab("table");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasEconomicsChannels, hasMediaCoefficients]);
+  }, [hasEconomicsChannels, hasMediaCoefficients, carryoverCoefficients.length]);
 
   const showEmptyDatasets = !initializing && datasets.length === 0;
   const showEmptyModel = !initializing && selectedDataset && !modelsLoading && models.length === 0 && !selectedModel;
@@ -2080,6 +2129,140 @@ function SaturationCurveChart({
             {investmentCaption(formatCurrency(channel.investment, currency, 0), channel.name)}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+// B-004 — carryover (adstock) of one period's investment. The fitted transform is
+// lag -> geometric adstock normalized by (1 - decay) (services/media_transform.py), so a unit
+// invested in period 0 acts with weight (1 - decay) * decay^(i - lag) in period i >= lag, and the
+// weights add up to 1: each bar is the share of that investment's (pre-saturation) effect that
+// lands in that period.
+const CARRYOVER_MIN_PERIODS = 8;
+const CARRYOVER_MAX_PERIODS = 30;
+const FREQUENCY_UNIT: Record<string, "day" | "week" | "month"> = { daily: "day", weekly: "week", monthly: "month" };
+
+function carryoverWeight(coef: ModelCoefficient, period: number): number {
+  const decay = coef.decay ?? 0;
+  const lag = coef.lag ?? 0;
+  if (period < lag) return 0;
+  return (1 - decay) * Math.pow(decay, period - lag);
+}
+
+/** First period (0 = the investment's own) by which `share` of the effect has landed. */
+function carryoverPeriodFor(coef: ModelCoefficient, share: number): number {
+  const decay = coef.decay ?? 0;
+  const lag = coef.lag ?? 0;
+  if (decay <= 0) return lag;
+  // cumulative after k periods past the lag = 1 - decay^(k + 1)
+  return lag + Math.max(0, Math.ceil(Math.log(1 - share) / Math.log(decay) - 1 - 1e-9));
+}
+
+function carryoverReach(coef: ModelCoefficient): number {
+  return carryoverPeriodFor(coef, 0.95);
+}
+
+function carryoverCaptions(
+  coef: ModelCoefficient,
+  t: (key: string, values?: Record<string, string | number>) => string
+): string[] {
+  const decay = coef.decay ?? 0;
+  const lag = coef.lag ?? 0;
+  if (decay <= 0) {
+    return [lag > 0 ? t("allAfterLag", { lag }) : t("allSamePeriod")];
+  }
+  const lines: string[] = [];
+  if (lag > 0) lines.push(t("startsAfter", { lag }));
+  lines.push(t("halfAndMost", { half: carryoverPeriodFor(coef, 0.5), most: carryoverPeriodFor(coef, 0.95) }));
+  return lines;
+}
+
+function CarryoverChart({
+  coef,
+  periods,
+  isDark,
+  xAxisLabel,
+  tooltipLabel,
+  shareLabel,
+  cumulativeLabel,
+  decayCaption,
+  captions,
+}: {
+  coef: ModelCoefficient;
+  periods: number;
+  isDark: boolean;
+  xAxisLabel: string;
+  tooltipLabel: (period: number) => string;
+  shareLabel: string;
+  cumulativeLabel: string;
+  decayCaption: string;
+  captions: string[];
+}) {
+  const halfPeriod = carryoverPeriodFor(coef, 0.5);
+  let cumulative = 0;
+  const data = Array.from({ length: periods }, (_, period) => {
+    const share = carryoverWeight(coef, period);
+    cumulative += share;
+    return { period, share, cumulative };
+  });
+  const chrome = chartChrome(isDark);
+  // Highlight up to the half-effect period (the first half of the effect), context gray after.
+  const highlight = chartHighlight(isDark);
+  const context = chartContext(isDark);
+  return (
+    <div className="space-y-1">
+      <p className="truncate text-xs font-medium text-ink" title={coef.name}>
+        {coef.name}
+      </p>
+      <ResponsiveContainer width="100%" height={180}>
+        <BarChart accessibilityLayer data={data} margin={{ top: 14, right: 8, bottom: 4, left: 6 }}>
+          <CartesianGrid strokeDasharray="3 3" opacity={0.2} vertical={false} />
+          <XAxis
+            dataKey="period"
+            tick={{ fontSize: 10 }}
+            interval="preserveStartEnd"
+            label={{ value: xAxisLabel, position: "insideBottom", offset: -2, style: { fontSize: 10 } }}
+          />
+          <YAxis
+            domain={[0, (max: number) => Math.min(1, Math.max(max, 0.05))]}
+            tick={{ fontSize: 10 }}
+            tickFormatter={(v) => formatChartPercent(Number(v) * 100, 0)}
+          />
+          <Tooltip
+            cursor={{ fill: chrome.line, opacity: 0.4 }}
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null;
+              const row = payload[0].payload as (typeof data)[number];
+              return (
+                <div className="border border-line bg-surface px-3 py-2 text-xs">
+                  <div className="mb-1 font-semibold text-ink">{tooltipLabel(row.period)}</div>
+                  <div className="flex justify-between gap-4 text-muted">
+                    <span>{shareLabel}</span>
+                    <span className="tabular-nums text-ink">{formatChartPercent(row.share * 100, 1)}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 text-muted">
+                    <span>{cumulativeLabel}</span>
+                    <span className="tabular-nums text-ink">{formatChartPercent(row.cumulative * 100, 0)}</span>
+                  </div>
+                </div>
+              );
+            }}
+          />
+          <Bar dataKey="share" isAnimationActive={false}>
+            {data.map((row) => (
+              <Cell key={row.period} fill={row.period <= halfPeriod ? highlight : context} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="space-y-0.5">
+        {captions.map((line) => (
+          <p key={line} className="text-2xs text-muted">
+            {line}
+          </p>
+        ))}
+        <p className="text-2xs text-muted">{decayCaption}</p>
       </div>
     </div>
   );
