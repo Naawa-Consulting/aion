@@ -15,6 +15,8 @@ aportan contexto). Convenciones y arquitectura conceptual completas en `CLAUDE.m
 - `CLAUDE.md` — arquitectura técnica y reglas operativas para Claude Code.
 - `.claude/launch.json` — servidores locales (backend :8000, frontend :3000) para el panel de
   navegador de Claude; el frontend lleva el certificado de Avast (ver `CLAUDE.md`). Ignorado por git.
+- `render.yaml` — Blueprint de Render del backend (servicio `aion`: Docker, Ohio, plan free, raíz
+  `backend/`); los valores de las variables de entorno siguen solo en el dashboard (`sync: false`).
 - `docs/README.md` — especificación técnica por módulo (endpoints/contratos).
 - `docs/DIRECCION-VISUAL.md` — especificación de diseño (Fase 7.1): tesis, paleta verificada contra
   WCAG, escalas de tipografía/espaciado/radio/alturas y reglas de gráfica. Fuente de verdad para la

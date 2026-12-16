@@ -1,0 +1,47 @@
+# Render Blueprint del backend de Aion (B-003) — infra-as-code del servicio que hasta 2026-12-15
+# solo vivía en el dashboard. Refleja tal cual la configuración que ya tiene el servicio `aion`
+# (proyecto AION, entorno Production); no cambia nada por sí solo.
+#
+# Cómo entra en vigor: en el dashboard de Render, New → Blueprint → repo Naawa-Consulting/aion,
+# rama main. Como `name: aion` coincide con el servicio existente, Render le aplica esta
+# configuración en vez de crear otro. A partir de ahí, cada cambio a este archivo en `main` se
+# sincroniza al servicio. Referencia: https://render.com/docs/blueprint-spec
+#
+# El frontend vive en Vercel (no se declara aquí).
+
+services:
+  - type: web
+    name: aion
+    runtime: docker
+    region: ohio # no se puede cambiar después de creado el servicio
+    plan: free # duerme tras inactividad: la primera petición después tarda en responder
+    repo: https://github.com/Naawa-Consulting/aion
+    branch: main
+    rootDir: backend
+    # Relativos a rootDir. El Dockerfile corre `alembic upgrade head` antes de uvicorn; el candado
+    # de alembic/env.py deja migrar la base de producción porque Render define RENDER (ver CLAUDE.md).
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: commit # despliega en cada commit a main (solo si cambia algo en backend/)
+    # Sin health check hoy. `/health` existe (app/main.py) y responde sin auth; activarlo hace
+    # que Render espere a que la versión nueva responda antes de mandarle tráfico:
+    # healthCheckPath: /health
+    envVars:
+      # Todas con `sync: false`: el valor vive solo en el dashboard (Render pide capturarlo al
+      # crear un Blueprint nuevo e ignora estas claves al sincronizar uno existente), así este
+      # archivo nunca contiene secretos ni pisa los valores actuales. Descripción de cada una en
+      # backend/.env.example.
+      - key: AION_DATABASE_URL # Session pooler de Supabase (Render no tiene salida IPv6)
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: AION_STORAGE_BUCKET
+        sync: false
+      - key: AION_PLATFORM_ADMIN_EMAILS
+        sync: false
+      - key: AION_ALLOWED_ORIGINS # URL(s) del frontend en Vercel, separadas por coma
+        sync: false
