@@ -158,6 +158,7 @@ aportan contexto). Convenciones y arquitectura conceptual completas en `CLAUDE.m
   `badge`, `modal`, `input`, `select`, `filter-bar`, `progress`, `dropdown`, `toggle-chip`,
   `error-text`, `eyebrow`, `icon-button`, `skeleton`, `empty-state`, `page-header`, `stat-card`,
   `table`, `row-actions`, `tooltip`, `tabs` (Fase 7.5), `disclosure` (Fase 7.5, Resumen/Detalle),
+  `sparkline` (B-005, línea mínima SVG de tendencia, sin ejes),
   `global-loading-overlay` (Fase 8.2, overlay central de proceso largo, alimentado por
   `lib/store.ts::longOperation`, montado una sola vez en `AppShell.tsx`), `number-input` (campo de
   montos con separador de miles en vivo).

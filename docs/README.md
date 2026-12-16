@@ -150,7 +150,11 @@ fallback, just not localized).
 
 - Correlations: `GET /models/correlations?dataset_id=...&y=...` (numeric columns only). Always
   computed on raw values — the adstock/Hill grid search (below) only runs when a model is actually
-  fit, not while browsing candidate predictors.
+  fit, not while browsing candidate predictors. Each item also carries `series` (B-005): the variable
+  over time for the builder's sparkline — same rows the correlation uses (`sample_size` respected), sorted
+  by the dataset's time column when there is one, bucket-averaged to at most `SPARKLINE_POINTS` (48)
+  values, `null` for a bucket with no numeric data. Shape only; the frontend scales each row to its own
+  min/max (`components/ui/sparkline.tsx`).
 - Create models: `POST /models` with `dataset_id`, `name`, `y_var`, `x_vars`.
 - Update/re-fit: `PATCH /models/{id}` to rename and/or change predictors (re-computes metrics).
 - Delete: `DELETE /models/{id}` removes metrics, transform params, and dependent scenarios.

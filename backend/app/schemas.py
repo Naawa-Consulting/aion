@@ -291,6 +291,9 @@ class CorrelationItem(BaseModel):
     derived: bool = False
     group_name: Optional[str] = None
     subgroup_name: Optional[str] = None
+    series: Optional[list[Optional[float]]] = None
+    """B-005: the variable over time for a sparkline — same rows as the correlation (sample_size
+    respected), in chronological order, bucket-averaged down to at most SPARKLINE_POINTS values."""
 
 
 class CorrelationResponse(BaseModel):

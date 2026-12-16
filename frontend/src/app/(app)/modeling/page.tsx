@@ -47,6 +47,7 @@ import { translateApiError } from "@/lib/error-messages";
 import { useCanEdit, useActiveRole } from "@/hooks/useCanEdit";
 import { useGlobalStore } from "@/lib/store";
 import { chartColor, chartHighlight, chartPolarity } from "@/lib/chart-colors";
+import { Sparkline } from "@/components/ui/sparkline";
 import { formatChartNumber } from "@/lib/chart-format";
 import { EMPTY_VALUE } from "@/lib/format";
 import { downloadBlob } from "@/lib/download";
@@ -61,6 +62,7 @@ type CorrelationItem = {
   derived: boolean;
   group_name: string | null;
   subgroup_name: string | null;
+  series?: (number | null)[] | null;
 };
 type ModelMetrics = {
   r2: number;
@@ -919,7 +921,11 @@ export default function ModelingPage() {
                         ) : null}
                       </p>
                     </div>
-                    <input type="checkbox" checked={xSelected.includes(item.name)} onChange={() => handleToggleX(item.name)} />
+                    <div className="flex shrink-0 items-center gap-3">
+                      {/* B-005: forma de la serie en el tiempo (escala propia por fila). */}
+                      {item.series && <Sparkline values={item.series} color={chartHighlight(isDarkTheme)} />}
+                      <input type="checkbox" checked={xSelected.includes(item.name)} onChange={() => handleToggleX(item.name)} />
+                    </div>
                   </label>
                 ))}
                 {!corrLoading && !visibleCorrelations.length && <p className="text-sm text-muted">{t("builder.noMatches")}</p>}

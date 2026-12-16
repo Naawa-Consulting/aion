@@ -78,6 +78,23 @@ def _load_df(ds: Dataset) -> pd.DataFrame:
         raise HTTPException(status_code=500, detail=f"Failed to read dataset: {e}")
 
 
+SPARKLINE_POINTS = 48
+
+
+def _sparkline(series: pd.Series, points: int = SPARKLINE_POINTS) -> list[Optional[float]]:
+    """Bucket-average an already time-ordered series down to `points` values (None where a
+    bucket has no numeric data) — enough to show its shape in a sparkline."""
+    values = pd.to_numeric(series, errors="coerce").to_numpy(dtype=float)
+    if values.size == 0:
+        return []
+    buckets = np.array_split(values, min(points, values.size))
+    out: list[Optional[float]] = []
+    for bucket in buckets:
+        finite = bucket[np.isfinite(bucket)]
+        out.append(float(finite.mean()) if finite.size else None)
+    return out
+
+
 # Correlations endpoint already handles residual correlations (via optional model_id)
 # and injects Module 2 group/subgroup metadata for each variable.
 @router.get("/correlations", response_model=CorrelationResponse)
@@ -169,6 +186,13 @@ def correlations(
             return None
         return float(val)
 
+    # B-005: chronological row order for the sparklines (the frame isn't guaranteed sorted).
+    time_col = getattr(ds, "time_variable", None)
+    if time_col and time_col in df.columns:
+        order = pd.to_datetime(df.loc[numeric_df.index, time_col], errors="coerce").sort_values(kind="stable").index
+    else:
+        order = numeric_df.index
+
     corr_items: list[CorrelationItem] = []
     for col in numeric_df.columns:
         if col == y:
@@ -185,6 +209,7 @@ def correlations(
                 derived=derived_lookup.get(col, False),
                 group_name=var_group_meta.get(col, {}).get("group"),
                 subgroup_name=var_group_meta.get(col, {}).get("subgroup"),
+                series=_sparkline(series.loc[order]),
             )
         )
 
