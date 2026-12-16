@@ -176,9 +176,6 @@
       "totalLabel": "Total"
     },
     "causalityNote": "This analysis shows statistical correlation estimated by the model, not guaranteed causality. Use it as guidance, not absolute certainty.",
-    "suspicious": {
-      "negativeContribution": "Double-check the model: {groups} is/are subtracting from the target variable, which is unusual for an actionable group."
-    },
     "featured": {
       "title": "Featured scenarios",
       "subtitle": "Up to 3 scenarios starred as featured in Predict for this model.",
@@ -1292,5 +1289,20 @@
     "productOf": "A product of",
     "userMenu": "User menu",
     "theme": "Toggle light/dark theme"
+  },
+  "modelChecks": {
+    "title": "Model review",
+    "count": "{count, plural, one {# flag} other {# flags}}",
+    "codes": {
+      "NEGATIVE_MEDIA_COEFFICIENT": "Negative media coefficient: {vars}. The model says spending more lowers the target variable; usually a data or specification issue.",
+      "NEGATIVE_GROUP_CONTRIBUTION": "{vars} subtract(s) from the target variable, which is unusual for an actionable group.",
+      "LOW_FIT": "Low fit: R² of {value}, below the recommended minimum of {threshold}. Contributions are unreliable.",
+      "MEDIA_NOT_SIGNIFICANT": "No statistical evidence of an effect (p > {threshold}): {vars}. Their contribution and ROI are unreliable.",
+      "HIGH_COLLINEARITY": "Highly correlated variables (VIF > {threshold}): {vars}. Their coefficients may be unstable.",
+      "AUTOCORRELATION": "Autocorrelated residuals (Durbin-Watson of {value}; healthy is 1.5 to 2.5): coefficient significance may be overstated.",
+      "DECAY_AT_GRID_EDGE": "Carryover (decay) landed on the search maximum ({threshold}) for {vars}: the true value may be higher. Consider widening the media search.",
+      "LAG_AT_GRID_EDGE": "Lag landed on the search maximum ({threshold} periods) for {vars}: the true value may be higher. Consider widening the media search.",
+      "DOMINANT_CHANNEL": "{vars} accounts for {value} of media's contribution: worth checking whether it is absorbing other channels' effect."
+    }
   }
 }

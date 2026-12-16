@@ -176,9 +176,6 @@
       "totalLabel": "Total"
     },
     "causalityNote": "Este análisis muestra correlación estadística estimada por el modelo, no causalidad garantizada. Úsalo como guía, no como certeza absoluta.",
-    "suspicious": {
-      "negativeContribution": "Revisa el modelo: {groups} está(n) restando a la variable objetivo, lo cual es inusual para un grupo accionable."
-    },
     "featured": {
       "title": "Escenarios destacados",
       "subtitle": "Los hasta 3 escenarios marcados como destacados en Predict para este modelo.",
@@ -1292,5 +1289,20 @@
     "productOf": "Un producto de",
     "userMenu": "Menú de usuario",
     "theme": "Cambiar tema claro/oscuro"
+  },
+  "modelChecks": {
+    "title": "Revisión del modelo",
+    "count": "{count, plural, one {# aviso} other {# avisos}}",
+    "codes": {
+      "NEGATIVE_MEDIA_COEFFICIENT": "Coeficiente negativo en medios: {vars}. El modelo dice que invertir más resta a la variable objetivo; suele ser un problema de datos o de especificación.",
+      "NEGATIVE_GROUP_CONTRIBUTION": "{vars} resta(n) a la variable objetivo, lo cual es inusual para un grupo accionable.",
+      "LOW_FIT": "Ajuste bajo: R² de {value}, por debajo del mínimo recomendado de {threshold}. Las contribuciones son poco confiables.",
+      "MEDIA_NOT_SIGNIFICANT": "Sin evidencia estadística de efecto (p > {threshold}): {vars}. Su contribución y su ROI son poco confiables.",
+      "HIGH_COLLINEARITY": "Variables muy correlacionadas entre sí (VIF > {threshold}): {vars}. Sus coeficientes pueden ser inestables.",
+      "AUTOCORRELATION": "Residuos autocorrelacionados (Durbin-Watson de {value}; lo sano es entre 1.5 y 2.5): la significancia de los coeficientes puede estar exagerada.",
+      "DECAY_AT_GRID_EDGE": "El arrastre (decay) quedó en el máximo de la búsqueda ({threshold}) en {vars}: el valor real podría ser mayor. Conviene ampliar la búsqueda de medios.",
+      "LAG_AT_GRID_EDGE": "El rezago quedó en el máximo de la búsqueda ({threshold} periodos) en {vars}: el valor real podría ser mayor. Conviene ampliar la búsqueda de medios.",
+      "DOMINANT_CHANNEL": "{vars} explica el {value} de la contribución de medios: vale revisar si está absorbiendo el efecto de otros canales."
+    }
   }
 }

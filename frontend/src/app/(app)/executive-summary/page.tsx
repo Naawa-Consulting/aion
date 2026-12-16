@@ -31,6 +31,7 @@ import { useGlobalStore } from "@/lib/store";
 import { useActiveCurrency } from "@/hooks/useActiveCompany";
 import { downloadBlob } from "@/lib/download";
 import { translateApiError } from "@/lib/error-messages";
+import { ModelChecks } from "@/components/model-checks";
 
 type Dataset = { id: string; display_name: string };
 type Model = { id: string; name: string; role: string | null; r2: number | null; adj_r2: number | null };
@@ -347,7 +348,6 @@ export default function ExecutiveSummaryPage() {
   // Fase 6/A09-R4: flag an actionable group with negative contribution — economically odd
   // (a media/investment group usually shouldn't subtract from the target) and worth a second
   // look before trusting the model as-is.
-  const suspiciousGroups = chartGroups.filter((g) => !g.is_seasonal && g.contribution < 0);
 
   const fitBadge =
     selectedModelInfo?.r2 !== null && selectedModelInfo?.r2 !== undefined
@@ -513,13 +513,8 @@ export default function ExecutiveSummaryPage() {
                 <p className="text-md text-ink">{insight}</p>
               )}
 
-              {suspiciousGroups.length > 0 && !loading && (
-                <div className="rounded-xl bg-warn-bg px-4 py-3 text-sm text-warn no-print">
-                  {t("suspicious.negativeContribution", {
-                    groups: suspiciousGroups.map((g) => g.group_name).join(", "),
-                  })}
-                </div>
-              )}
+              {/* B-006: reemplaza el aviso suelto de grupo accionable negativo. */}
+              {!loading && <ModelChecks modelId={selectedModel} />}
 
               <p className="text-xs text-muted">{t("causalityNote")}</p>
 

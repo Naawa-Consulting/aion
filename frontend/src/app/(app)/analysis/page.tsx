@@ -29,6 +29,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FilterBar, FilterField } from "@/components/ui/filter-bar";
 import { apiFetch, ApiError } from "@/lib/api";
+import { ModelChecks } from "@/components/model-checks";
 import { translateApiError } from "@/lib/error-messages";
 import { ErrorText } from "@/components/ui/error-text";
 import { Select } from "@/components/ui/select";
@@ -1820,6 +1821,8 @@ function AnalysisPageContent() {
                   </Link>
                 </div>
               )}
+
+              {!loading && <ModelChecks modelId={selectedModel} />}
 
               {/* Resumen: siempre visible, la vitrina de la tesis (KPIs + proporción por grupo). */}
               <div className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-busy={loading} aria-live="polite">

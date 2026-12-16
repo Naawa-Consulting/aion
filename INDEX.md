@@ -75,6 +75,8 @@ aportan contexto). Convenciones y arquitectura conceptual completas en `CLAUDE.m
   un monto constante por canal maximizando retorno/contribución proyectada vía
   `scipy.optimize`, reutilizando `adstock_geometric`/`hill_saturation` de `media_transform.py`.
   Usado por `routers/economics.py` (`/optimize-budget`).
+- `app/services/model_checks.py` — chequeos de resultados atípicos del modelo (B-006): reglas y umbrales
+  puros; los expone `GET /analysis/{id}/checks`.
 - `app/services/model_fit.py` — `build_design_matrix()`: punto único que arma la matriz de diseño
   (variables de medios transformadas, control crudas) usado por `routers/models.py`,
   `routers/analysis.py` y `routers/predict.py`; incluye el grid-search por canal
@@ -163,6 +165,8 @@ aportan contexto). Convenciones y arquitectura conceptual completas en `CLAUDE.m
   `lib/store.ts::longOperation`, montado una sola vez en `AppShell.tsx`), `number-input` (campo de
   montos con separador de miles en vivo).
   Preferir reusar estos antes de crear uno nuevo.
+- `src/components/model-checks.tsx` — bloque «Revisión del modelo» (B-006) usado en Modelado, Análisis y
+  Resumen ejecutivo.
 - `src/components/modeling/SelectedPredictorsQuickView.tsx` — resumen de predictores
   seleccionados en Modeling.
 - `src/components/transform/investment-channels.tsx` — tarjeta CRUD de canales de inversión

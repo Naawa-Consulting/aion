@@ -48,6 +48,7 @@ import { useCanEdit, useActiveRole } from "@/hooks/useCanEdit";
 import { useGlobalStore } from "@/lib/store";
 import { chartColor, chartHighlight, chartPolarity } from "@/lib/chart-colors";
 import { Sparkline } from "@/components/ui/sparkline";
+import { ModelChecks } from "@/components/model-checks";
 import { formatChartNumber } from "@/lib/chart-format";
 import { EMPTY_VALUE } from "@/lib/format";
 import { downloadBlob } from "@/lib/download";
@@ -1483,6 +1484,8 @@ export default function ModelingPage() {
               </div>
             )}
           </div>
+
+          {heroModel && !modelsLoading && <ModelChecks modelId={heroModel.id} />}
 
           {heroModel && (
             <Card className="space-y-3">

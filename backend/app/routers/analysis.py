@@ -13,14 +13,15 @@ from ..auth import CurrentMembership, get_current_membership
 from ..db import get_session
 from ..errors import api_error
 from ..models import Dataset, Model, ModelMetrics, Variable, Subgroup, Group, utcnow
-from ..schemas import SummaryTableExportRequest
+from ..schemas import ModelCheck, ModelChecksResponse, ModelCheckVariable, SummaryTableExportRequest
 from ..services.analysis import (
     AnalysisCacheKey,
     compute_contributions,
     get_cached_view,
     set_cached_view,
 )
-from ..services.model_fit import build_design_matrix, load_transform_params, resolve_media_flags
+from ..services.model_checks import CheckVariable, GroupContribution, MediaChannel, run_checks
+from ..services.model_fit import build_design_matrix, load_transform_params, resolve_media_flags, resolve_media_grid
 from ..tenancy import get_scoped
 from ..utils.excel import excel_response
 from ..utils.datasets import load_dataset_frame
@@ -419,6 +420,114 @@ def summary(
         "subgroups": subgroup_rows,
     }
     set_cached_view(summary_cache_key, response)
+    return response
+
+
+@router.get("/{model_id}/checks", response_model=ModelChecksResponse)
+def model_checks(
+    model_id: str,
+    membership: CurrentMembership = Depends(get_current_membership),
+    session: Session = Depends(get_session),
+):
+    """B-006 — suspicious-result checks over the model's whole fit period (not a date range:
+    they describe the model, so Modeling, Analysis and the Executive Summary all show the same
+    list). Logic and thresholds live in services/model_checks.py."""
+    # Local import: routers.models doesn't import this module, so no cycle; it owns the
+    # metric math Modeling's KPI cards use (same R²/VIF/DW numbers).
+    from .models import _compute_metrics
+
+    m, ds, work, X, Xc, y, params, full_df = _fit_from_model(session, model_id, membership.company_id)
+    cache_key = AnalysisCacheKey(dataset_id=ds.id, model_id=m.id, start="", end="", view="checks")
+    cached = get_cached_view(cache_key)
+    if cached is not None:
+        return cached
+
+    res = sm.OLS(y, Xc).fit()
+    metrics = _compute_metrics(y, res.predict(Xc), X)
+    x_vars = list(X.columns)
+    ch_map = _channel_label_map(session, ds.id, membership.company_id)
+    label_map = variable_label_map(session, ds.id, membership.company_id)
+
+    def label(name: str) -> str:
+        return resolve_label(name, ch_map, label_map)
+
+    var_map, sg_map, g_map = _group_maps(session, ds.id, membership.company_id)
+    baseline_predictors = _baseline_predictor_names(var_map, g_map, sg_map)
+    per_var: dict[str, float] = {}
+    time_field = getattr(ds, "time_variable", None)
+    try:
+        per_var = compute_contributions(
+            dataset_id=ds.id,
+            model_id=m.id,
+            df=full_df,
+            design_frame=X,
+            time_column=time_field,
+            start=None,
+            end=None,
+            params=params,
+            predictors=x_vars,
+            baseline_predictors=baseline_predictors,
+        ).per_variable_totals
+    except HTTPException:
+        # No usable time column: the contribution-based checks (negative group, dominant
+        # channel) are skipped; the coefficient/fit ones still run.
+        per_var = {}
+
+    media_flags = resolve_media_flags(session, ds.id, membership.company_id, x_vars)
+    transforms = load_transform_params(session, m.id, membership.company_id) if m.apply_media_transforms else {}
+    media = [
+        MediaChannel(
+            name=name,
+            display_name=label(name),
+            coef=float(params.get(name, 0.0)),
+            p_value=float(res.pvalues[name]) if name in res.pvalues and np.isfinite(res.pvalues[name]) else None,
+            contribution=per_var.get(name),
+            decay=transforms[name].decay if name in transforms else None,
+            lag=transforms[name].lag if name in transforms else None,
+        )
+        for name in x_vars
+        if media_flags.get(name) or name in transforms
+    ]
+
+    group_totals: dict[str, float] = {}
+    group_names: dict[str, str] = {}
+    for name, value in per_var.items():
+        mapping = var_map.get(name, {})
+        gid = mapping.get("group_id")
+        group = g_map.get(gid) if gid else None
+        if group is None and mapping.get("subgroup_id") in sg_map:
+            group = g_map.get(sg_map[mapping["subgroup_id"]].group_id)
+        # Only groups someone can act on: unassigned variables, baseline and seasonal
+        # (calendar) groups are allowed to subtract.
+        if group is None or group.is_baseline or group.is_seasonal:
+            continue
+        group_totals[group.id] = group_totals.get(group.id, 0.0) + float(value)
+        group_names[group.id] = group.name
+
+    grid = resolve_media_grid(m) if transforms else None
+    checks = run_checks(
+        r2=metrics.get("r2"),
+        durbin_watson=metrics.get("durbin_watson"),
+        vifs=[CheckVariable(item["name"], label(item["name"]), item.get("vif")) for item in metrics["vif"]],
+        media=media,
+        actionable_groups=[GroupContribution(group_names[g], v) for g, v in group_totals.items()],
+        max_decay=max(grid.decays) if grid and grid.decays else None,
+        max_lag=max(grid.lags) if grid and grid.lags else None,
+    )
+    response = ModelChecksResponse(
+        model_id=m.id,
+        checks=[
+            ModelCheck(
+                code=c.code,
+                severity=c.severity,
+                value=c.value,
+                threshold=c.threshold,
+                variables=[ModelCheckVariable(name=v.name, display_name=v.display_name, value=v.value) for v in c.variables],
+            )
+            for c in checks
+        ],
+    )
+    set_cached_view(cache_key, response)
     return response
 
 

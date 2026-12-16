@@ -808,3 +808,25 @@ class MyMembershipsOut(BaseModel):
 ScenarioPreviewRequest.model_rebuild()
 ScenarioAssumptionsExportRequest.model_rebuild()
 ScenarioProjectedExportRequest.model_rebuild()
+
+
+class ModelCheckVariable(BaseModel):
+    name: str
+    display_name: str
+    value: Optional[float] = None
+
+
+class ModelCheck(BaseModel):
+    """B-006 — one suspicious-result flag. `code` is stable (the frontend translates it);
+    `value`/`threshold` and each variable's `value` carry the number the message cites."""
+
+    code: str
+    severity: str  # "high" | "medium"
+    value: Optional[float] = None
+    threshold: Optional[float] = None
+    variables: list[ModelCheckVariable] = []
+
+
+class ModelChecksResponse(BaseModel):
+    model_id: str
+    checks: list[ModelCheck]

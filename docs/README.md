@@ -245,6 +245,21 @@ decay/half-life/K/S inline. The Hill-curve chart itself moved to `/analysis` in 
 
 ## Module 4
 
+- **Model checks (B-006, 2026-12-15)**: `GET /analysis/{model_id}/checks` → `{model_id, checks: [{code, severity,
+  value, threshold, variables: [{name, display_name, value}]}]}`, ordered high severity first. Read-only, computed
+  over the model's whole fit period (no date range — it describes the model, so Modeling, Analysis and the
+  Executive Summary show the same list), cached under `AnalysisCacheKey(view="checks")`. Rules and thresholds in
+  `services/model_checks.py` (match Modeling's KPI badges): `NEGATIVE_MEDIA_COEFFICIENT` (high; media = group/
+  subgroup `apply_media_transform` or a fitted transform), `NEGATIVE_GROUP_CONTRIBUTION` (high; groups that are
+  neither `is_baseline` nor `is_seasonal`, unassigned variables excluded — replaces the Executive Summary's old
+  frontend-only check), `LOW_FIT` (high; R² < 0.70), `MEDIA_NOT_SIGNIFICANT` (p > 0.10, non-negative media),
+  `HIGH_COLLINEARITY` (VIF > 5), `AUTOCORRELATION` (Durbin-Watson outside 1.5–2.5), `DECAY_AT_GRID_EDGE` /
+  `LAG_AT_GRID_EDGE` (fitted value at the model's media-grid max, when that max > 0), `DOMINANT_CHANNEL` (≥2 media
+  channels and one has > 80% of the positive media contribution; `value` = share). Contribution-based checks are
+  skipped when the dataset has no usable time column. Frontend: `components/model-checks.tsx` («Revisión del
+  modelo», i18n namespace `modelChecks`, renders nothing when empty or on error), below the hero KPIs in Modeling,
+  above the KPIs in Analysis, and in place of the old warning in the Executive Summary.
+
 - Summary contributions: `GET /analysis/{model_id}/summary?include_intercept=bool&as_percent=bool` now aggregates each predictor as the sum of `beta_i * X_i,t` over the filtered date range, so dashboard cards and the summary table react immediately to the selected period. Download: `GET /analysis/{model_id}/export/summary.xlsx`.
   - **Baseline folding**: baseline used to be intercept × row count only. Now, any predictor assigned (directly
     or via Subgroup) to the company's `Group.is_baseline=true` group (see Module 2) has its own
